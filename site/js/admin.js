@@ -75,7 +75,7 @@
   function gateMsg(t, cls) { var m = $('.msg', gate); m.className = 'msg ' + (cls || ''); m.textContent = t }
   function showEmailStep() {
     gbody.innerHTML = '<div class="field"><label for="gEmail">Work email</label><input class="in" id="gEmail" type="email" autocomplete="email" inputmode="email" required placeholder="you@tomolo.app"></div>' +
-      '<button class="btn acc wide" id="gSend">Send sign-in code</button><p class="msg" aria-live="polite"></p>';
+      '<button class="btn acc wide" id="gSend">Email me a sign-in link</button><p class="msg" aria-live="polite"></p>';
     var send = $('#gSend'), em = $('#gEmail'); em.focus();
     em.addEventListener('keydown', function (e) { if (e.key === 'Enter') send.click() });
     send.onclick = function () {
@@ -86,10 +86,10 @@
     };
   }
   function showCodeStep(email) {
-    gbody.innerHTML = '<p>We sent a code to <b>' + esc(email) + '</b>. Enter it here, or open the link in the email on this device.</p>' +
-      '<div class="field"><label for="gCode">Sign-in code</label><input class="in code" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••"></div>' +
-      '<button class="btn acc wide" id="gVerify">Sign in</button><button class="link" id="gBack">Use a different email</button><p class="msg" aria-live="polite"></p>';
-    var c = $('#gCode'); c.focus();
+    gbody.innerHTML = '<p>We sent an email to <b>' + esc(email) + '</b>. Open the sign-in link in it, on this device and in this browser. Nothing there? Look in spam.</p>' +
+      '<details style="margin:6px 0 14px;text-align:left"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center">My email shows a code</summary><div class="field"><label for="gCode">Sign-in code</label><input class="in code" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••"></div>' +
+      '<button class="btn acc wide" id="gVerify">Sign in</button></details><button class="link" id="gBack">Use a different email</button><p class="msg" aria-live="polite"></p>';
+    var c = $('#gCode');
     $('#gBack').onclick = showEmailStep;
     $('#gVerify').onclick = function () {
       var v = c.value.replace(/\D/g, ''); if (v.length < 6) { gateMsg('Enter the code from the email.', 'bad'); return }
