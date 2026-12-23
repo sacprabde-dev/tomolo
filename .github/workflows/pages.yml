@@ -1,0 +1,36 @@
+name: Update the live site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack an uploaded site.zip
+        run: |
+          if ls site.zip.part* >/dev/null 2>&1; then
+            cat site.zip.part* > /tmp/site.zip
+            unzip -tq /tmp/site.zip
+            rm -rf site site.zip.part*
+            unzip -qo /tmp/site.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A && git commit -qm "Update the site" && git push
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: d
+        uses: actions/deploy-pages@v4
