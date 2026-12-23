@@ -1,0 +1,39 @@
+/* Gaja! motion layer v1 — see js/motion.js */
+.mv-in{animation:mvIn .55s cubic-bezier(.2,1.35,.4,1) both;animation-delay:calc(var(--mvi,0)*55ms)}
+@keyframes mvIn{from{opacity:0;transform:translateY(16px) scale(.9)}}
+.mv-idle{animation:mvBob 3.2s ease-in-out var(--mvd,0s) infinite}
+@keyframes mvBob{50%{translate:0 -5px}}
+.sg-node.cur>button.mv-idle{animation:mvPulse 2.2s ease-in-out var(--mvd,0s) infinite}
+@keyframes mvPulse{50%{translate:0 -4px;box-shadow:0 0 0 6px rgba(242,179,61,.28),0 10px 22px rgba(0,0,0,.25)}}
+.sg-coin.mv-idle{animation:mvShine 4s ease-in-out infinite}
+@keyframes mvShine{0%,85%,100%{filter:none}90%{filter:brightness(1.25) drop-shadow(0 0 6px rgba(242,179,61,.8))}}
+#saga button:not(:disabled):hover{filter:brightness(1.06)}
+#saga button:not(:disabled):active{scale:.94}
+.mv-w{display:inline-block;animation:mvWord .7s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--mvi,0)*90ms)}
+@keyframes mvWord{from{opacity:0;transform:translateY(.45em) rotate(3deg)}}
+.mv-wipe{position:fixed;inset:0;z-index:200;pointer-events:none;background:#0F1A3D;clip-path:circle(0% at 50% 50%);opacity:0}
+.mv-wipe.go{animation:mvWipe .7s cubic-bezier(.6,0,.3,1)}
+@keyframes mvWipe{0%{opacity:1;clip-path:circle(75% at 50% 50%)}100%{opacity:1;clip-path:circle(0% at 50% 50%)}}
+.mv-off .mv-in,.mv-off .mv-idle,.mv-off .mv-w{animation:none}
+@media (prefers-reduced-motion:reduce){.mv-in,.mv-idle,.mv-w,.mv-wipe.go{animation:none!important}#saga button:active{scale:1}}
+
+.mcard.mv-idle,.ky-card.mv-idle{animation:mvBob 3.6s ease-in-out var(--mvd,0s) infinite}
+.mv-drift{background-size:cover!important;animation:mvDrift 26s ease-in-out infinite alternate}
+@keyframes mvDrift{from{background-position:46% 48%}to{background-position:54% 52%}}
+.mv-dust{position:absolute;inset:-20% 0 0;pointer-events:none;z-index:1;opacity:.55;background-image:radial-gradient(2px 2px at 10% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 70%,#fff8d8,transparent),radial-gradient(2px 2px at 55% 40%,#fff,transparent),radial-gradient(1.5px 1.5px at 75% 85%,#fff8d8,transparent),radial-gradient(2.5px 2.5px at 90% 30%,#fff,transparent);background-size:100% 100%;animation:mvDust 14s linear infinite;mix-blend-mode:screen}
+@keyframes mvDust{from{transform:translateY(0)}to{transform:translateY(-18%)}}
+@media (prefers-reduced-motion:reduce){.mv-drift,.mv-dust{animation:none!important}}
+.sg-map>.mv-dust,.sg-hub>.mv-dust{position:fixed;inset:0;z-index:0}.sg-map.mv-drift,.sg-hub.mv-drift{background-size:cover!important;animation:none}
+
+.mv-star{position:fixed;z-index:150;pointer-events:none;width:8px;height:8px;border-radius:50%;background:#F2B33D;box-shadow:0 0 8px #FFD36B;color:#FFE9A8;font-size:16px;line-height:8px;text-align:center}
+.mv-star:nth-child(3n){background:#fff}
+.mv-ring{position:fixed;z-index:150;pointer-events:none;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #C2416B;animation:mvRing .55s ease-out forwards}
+@keyframes mvRing{to{transform:scale(3.2);opacity:0}}
+/* memory games: card backs catch the light in a slow wave, lift towards the pointer, and found pairs glow */
+.mc-b::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 35%,rgba(255,236,170,.38) 50%,transparent 65%);transform:translateX(-120%);animation:mvSheen 4.5s ease-in-out infinite;animation-delay:calc(var(--d,0s)*6);pointer-events:none}
+@keyframes mvSheen{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.mcard{transition:translate .25s cubic-bezier(.3,1.5,.5,1),scale .14s}
+.mcard:not(.up):not(.got):hover{translate:0 -6px}
+.mcard.got .mc-f{animation:mvFound 1.6s ease-in-out infinite;box-shadow:3px 3px 0 var(--ink),0 0 0 3px rgba(242,179,61,.0)}
+@keyframes mvFound{50%{box-shadow:3px 3px 0 var(--ink),0 0 0 5px rgba(242,179,61,.55)}}
+@media (prefers-reduced-motion:reduce){.mc-b::after,.mcard.got .mc-f{animation:none}}

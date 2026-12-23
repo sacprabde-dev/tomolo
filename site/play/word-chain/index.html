@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html data-root="../../" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Chain</title>
+<meta name="claude:search" content="Word Chain is a daily word puzzle: six words form a chain where every neighbouring pair makes a compound word, like rain-bow-tie-break. The first and last words are given; the player guesses the hidden middle words, and each wrong guess reveals another letter. Results share as a coloured emoji grid, like Wordle.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#1f3fd1;--bg2:#1733b0;--card:#ffffff;--ink:#11152b;--mut:#5b6182;--hot:#ff5a4e;--ok:#18b26b;--mid:#ffb703;--onb:#ffffff}
+:root[data-theme=dark]{--bg:#0f1c66;--bg2:#0b1550}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--onb);font:16px/1.5 Archivo,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:560px;margin:0 auto;padding:18px 18px 0;display:flex;align-items:center;gap:10px}
+header h1{font-size:28px;font-weight:900;margin:0;letter-spacing:-.5px}
+header h1 span{color:var(--mid)}
+header .no{opacity:.75;font-weight:600}
+header button{margin-left:auto;min-height:44px;padding:0 14px;border:2px solid #ffffff55;background:transparent;color:var(--onb);border-radius:99px;cursor:pointer;font-weight:600}
+header button+button{margin-left:0}
+.how{max-width:560px;margin:8px auto 0;padding:0 18px;opacity:.9;font-size:15px}
+.how b{color:var(--mid)}
+</style>
+<header><h1>Word <span>Chain</span></h1><span class="no" id="no"></span><button id="arcBtn">Archive</button><button id="helpBtn" aria-label="How to play">?</button></header>
+<p class="how" id="how">Each word joins the next to make a new word: <b>RAIN</b>·<b>BOW</b> → rainbow, <b>BOW</b>·<b>TIE</b> → bowtie. Find the hidden links. <a href="../../arcade.html" style="color:#fff;opacity:.8">All games</a></p>
+
+<style>
+main{max-width:560px;margin:0 auto;padding:18px}
+.chain{display:grid;gap:0;position:relative}
+.link{display:grid;justify-items:center}
+.wd{width:min(100%,360px);min-height:64px;display:flex;justify-content:center;align-items:center;gap:6px;background:var(--card);color:var(--ink);border-radius:18px;padding:10px 12px;box-shadow:0 6px 0 #00000033;transition:transform .2s,background .3s}
+.wd.cur{outline:4px solid var(--mid);transform:scale(1.03)}
+.wd.ok{background:var(--ok);color:#fff}
+.wd.mid{background:var(--mid);color:var(--ink)}
+.wd.bad{background:var(--hot);color:#fff}
+.wd.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.lt{width:clamp(30px,8vw,40px);height:clamp(38px,10vw,46px);display:grid;place-items:center;font-size:clamp(20px,5.5vw,26px);font-weight:900;border-bottom:3px solid currentColor;text-transform:uppercase}
+.lt.h{border-bottom-color:#11152b33;color:transparent}
+.wd.end .lt{border-bottom:0}
+.lt.pop{animation:pp .35s}
+@keyframes pp{50%{transform:scale(1.35)}}
+.join{height:34px;width:min(100%,360px);justify-self:center;display:flex;align-items:center;gap:10px;padding-left:22px;font-size:13px;font-weight:600;opacity:.9}
+.join::before{content:"";width:4px;height:34px;background:repeating-linear-gradient(#ffffff 0 8px,transparent 8px 12px);border-radius:2px;order:0}
+.join span{order:1;min-width:0}
+</style>
+<main>
+<div class="chain" id="chain" aria-live="polite"></div>
+
+<style>
+.inp{display:flex;gap:10px;margin-top:22px}
+.inp[hidden]{display:none}
+.inp input::placeholder{letter-spacing:0;font-weight:600;text-transform:none;color:#8a8fa8}
+.inp input{flex:1;min-height:56px;border:0;border-radius:16px;padding:0 16px;font-size:20px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:var(--ink);background:#fff}
+.inp button{min-height:56px;min-width:56px;border:0;border-radius:16px;font-weight:800;cursor:pointer;padding:0 18px}
+#go{background:var(--mid);color:var(--ink)}
+#hint{background:#ffffff26;color:var(--onb)}
+.msg{min-height:26px;margin:10px 0 0;font-weight:600;text-align:center}
+</style>
+<form class="inp" id="form" autocomplete="off"><input id="guess" aria-label="Your guess" placeholder="Next word" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button id="hint" type="button" aria-label="Reveal a letter">+1</button><button id="go">Go</button></form>
+<p class="msg" id="msg"></p>
+
+<style>
+.done{display:none;background:#fff;color:var(--ink);border-radius:22px;padding:22px;margin-top:10px;text-align:center;box-shadow:0 8px 0 #00000033}
+.done.on{display:block;animation:rise .5s ease-out}
+@keyframes rise{from{transform:translateY(30px);opacity:0}}
+.done h2{font-size:30px;font-weight:900;margin:0}
+.grid{font-size:30px;letter-spacing:4px;margin:10px 0}
+.done p{color:var(--mut);margin:4px 0 14px}
+.done button{min-height:52px;width:100%;border:0;border-radius:16px;background:var(--bg);color:#fff;font-weight:800;font-size:18px;cursor:pointer}
+.done .alt{background:transparent;color:var(--bg);border:2px solid var(--bg);margin-top:8px;font-size:16px}
+.cd{font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink)}
+.cmp{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 14px}
+.cmp span{background:#11152b0d;border-radius:99px;padding:3px 10px;font-size:14px;font-weight:600}
+</style>
+<section class="done" id="done">
+<h2 id="dTitle">Chain complete</h2>
+<div class="grid" id="dGrid"></div>
+<div class="cmp" id="dCmp"></div>
+<button id="share">Share result</button>
+<button class="alt" id="more">Play past chains</button>
+<p id="next">Next chain in <span class="cd" id="cd"></span></p>
+<p style="font-size:14px">Learning a language? Try <a href="../word-rain/index.html" style="color:var(--bg);font-weight:800">Word Rain</a>, our falling-words vocabulary game.</p>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:22px;padding:0;width:min(92vw,440px);color:var(--ink)}
+dialog::backdrop{background:#0b1550cc}
+dialog .in{padding:22px}
+dialog h2{margin:0 0 10px;font-weight:900}
+dialog button.x{min-height:48px;width:100%;border:0;border-radius:14px;background:var(--bg);color:#fff;font-weight:800;cursor:pointer;margin-top:12px}
+.arc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.arc button{min-height:48px;border:2px solid #11152b22;border-radius:12px;background:#fff;font-weight:800;cursor:pointer}
+.arc button.s{background:var(--ok);color:#fff;border-color:var(--ok)}
+dialog li{margin-bottom:6px}
+</style>
+<dialog id="arc"><div class="in"><h2>Past chains</h2><div class="arc" id="arcList"></div><button class="x" id="arcX">Close</button></div></dialog>
+<dialog id="help"><div class="in"><h2>How to play</h2><ul><li>Six words make a chain. Each pair of neighbours forms a compound word or common pair: SNOW·BALL, BALL·PARK, PARK·WAY…</li><li>The first and last words are given. Guess the hidden words from top to bottom.</li><li>Each word shows its first letter. A wrong guess or <b>+1</b> reveals another letter.</li><li>Green means no extra letters, yellow means one or two, red means the word was fully revealed.</li><li>A new chain every day at midnight, your time.</li></ul><button class="x" id="helpX">Got it</button></div></dialog>
+
+<script>
+{
+const P=[
+["SNOW", "BALL", "PARK", "WAY", "SIDE", "WALK"],
+["RAIN", "BOW", "TIE", "BREAK", "FAST", "FOOD"],
+["FIRE", "WORK", "SHOP", "LIFT", "OFF", "SHORE"],
+["HEAD", "LIGHT", "HOUSE", "HOLD", "UP", "TOWN"],
+["SEA", "FOOD", "COURT", "YARD", "STICK", "MAN"],
+["BOOK", "MARK", "DOWN", "TOWN", "HALL", "WAY"],
+["HONEY", "MOON", "WALK", "OUT", "LET", "DOWN"],
+["SWEET", "TOOTH", "BRUSH", "FIRE", "PLACE", "MAT"],
+["BLACK", "BOARD", "WALK", "OVER", "TIME", "LINE"],
+["DOOR", "BELL", "BOY", "FRIEND", "SHIP", "WRECK"],
+["WATER", "FALL", "OUT", "SIDE", "KICK", "BACK"],
+["FOOT", "PRINT", "OUT", "LAW", "SUIT", "CASE"],
+["CUP", "CAKE", "WALK", "WAY", "SIDE", "LINE"],
+["DAY", "BREAK", "DOWN", "HILL", "SIDE", "WALK"],
+["QUICK", "SAND", "BOX", "SPRING", "TIME", "KEEPER"],
+["KEY", "NOTE", "BOOK", "SHELF", "LIFE", "TIME"],
+["PASS", "WORD", "PLAY", "GROUND", "HOG", "WASH"],
+["HAND", "BAG", "PIPE", "LINE", "UP", "LIFT"],
+["GOLD", "FISH", "NET", "WORK", "OUT", "LET"],
+["SUPER", "STAR", "DUST", "PAN", "HANDLE", "BAR"],
+["BACK", "YARD", "STICK", "UP", "HILL", "TOP"],
+["DRY", "ICE", "CREAM", "PUFF", "BALL", "GOWN"],
+["SKY", "LINE", "UP", "TOWN", "HOUSE", "BOAT"],
+["TEA", "CUP", "BOARD", "GAME", "SHOW", "CASE"],
+["HOT", "DOG", "TAG", "LINE", "DANCE", "FLOOR"],
+["OVER", "TIME", "OUT", "DOOR", "STEP", "LADDER"],
+["BUTTER", "FLY", "WHEEL", "CHAIR", "MAN", "KIND"],
+["HORSE", "SHOE", "BOX", "CAR", "POOL", "SIDE"],
+["SPOT", "LIGHT", "YEAR", "BOOK", "STORE", "ROOM"],
+["HIGH", "SCHOOL", "BUS", "STOP", "WATCH", "DOG"],
+["SUN", "FLOWER", "POT", "HOLE", "PUNCH", "LINE"],
+["MILK", "SHAKE", "DOWN", "FALL", "OUT", "FIT"],
+["EAR", "RING", "LEADER", "BOARD", "ROOM", "MATE"],
+["RED", "HEAD", "BAND", "WAGON", "WHEEL", "BARROW"],
+["FISH", "TANK", "TOP", "HAT", "TRICK", "SHOT"],
+["BED", "SPREAD", "SHEET", "MUSIC", "BOX", "OFFICE"],
+["COFFEE", "TABLE", "TOP", "SPIN", "OFF", "SET"],
+["AIR", "MAIL", "BOX", "CAR", "WASH", "ROOM"],
+["BIRTH", "DAY", "DREAM", "BOAT", "HOUSE", "WARMING"],
+["CANDLE", "WAX", "WORK", "BENCH", "MARK", "UP"],
+["FIRE", "ARM", "CHAIR", "LIFT", "GATE", "WAY"],
+["ROCK", "STAR", "FISH", "BONE", "DRY", "CLEAN"],
+["SALT", "WATER", "PROOF", "READ", "OUT", "CAST"],
+["NEWS", "FLASH", "BACK", "PACK", "HORSE", "POWER"],
+["LIFE", "GUARD", "RAIL", "ROAD", "BLOCK", "BUSTER"],
+["COTTON", "CANDY", "BAR", "CODE", "NAME", "TAG"],
+["SPACE", "BAR", "TENDER", "FOOT", "PATH", "WAY"],
+["GRAND", "FATHER", "LAND", "SLIDE", "SHOW", "DOWN"],
+["WIND", "MILL", "STONE", "WALL", "PAPER", "BOY"],
+["BLUE", "GRASS", "ROOT", "BEER", "BELLY", "BUTTON"],
+["BLACK", "PEPPER", "MINT", "TEA", "POT", "LUCK"],
+["DRAGON", "FLY", "PAPER", "BACK", "STAGE", "COACH"],
+["MOTOR", "HOME", "TOWN", "SHIP", "YARD", "SALE"],
+["THUNDER", "STORM", "DRAIN", "PIPE", "DREAM", "LAND"],
+["POP", "CORN", "FIELD", "TRIP", "WIRE", "LESS"],
+["SCARE", "CROW", "BAR", "BELL", "HOP", "SCOTCH"],
+["FREE", "HAND", "RAIL", "WAY", "POINT", "LESS"],
+["CROSS", "WORD", "SEARCH", "ENGINE", "ROOM", "SERVICE"],
+["EYE", "SIGHT", "SEE", "SAW", "DUST", "BIN"],
+["HEART", "BEAT", "BOX", "SET", "BACK", "DROP"]
+];
+const $=i=>document.getElementById(i);
+const store={get(k,d){try{const v=localStorage.getItem("wc_"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("wc_"+k,JSON.stringify(v))}catch{}}};
+const EPOCH=new Date(2026,11,18);
+const dayNo=()=>{const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.max(0,Math.round((t-EPOCH)/864e5))};
+const today=dayNo();
+let num=today,S;
+function load(n){
+ num=n;const words=P[n%P.length];
+ S=store.get("p"+n,null)||{rev:words.map((w,i)=>i===0||i===5?w.length:1),done:words.map((w,i)=>i===0||i===5),extra:[0,0,0,0,0,0]};
+ S.words=words;$("no").textContent="#"+(n+1);draw();$("done").classList.remove("on");$("form").hidden=false;$("msg").textContent="";
+ if(S.done.every(Boolean))finish(false);else setTimeout(()=>$("guess").focus({preventScroll:true}),50);
+}
+const save=()=>store.set("p"+num,{rev:S.rev,done:S.done,extra:S.extra});
+const cur=()=>S.done.findIndex(d=>!d);
+function cls(i){if(i===0||i===5)return"end";if(!S.done[i])return i===cur()?"cur":"";const w=S.words[i];if(S.rev[i]>=w.length&&S.extra[i]>=w.length-1)return"bad";return S.extra[i]===0?"ok":"mid"}
+function draw(){
+ const c=$("chain"),out=[];
+ S.words.forEach((w,i)=>{
+  const show=S.done[i]?w.length:S.rev[i];
+  out.push(`<div class="link"><div class="wd ${cls(i)}" id="w${i}" aria-label="${S.done[i]?w:"hidden word, "+w.length+" letters, starts with "+w[0]}">${[...w].map((ch,k)=>`<span class="lt${k<show?"":" h"}">${k<show?ch:"_"}</span>`).join("")}</div></div>`);
+  if(i<5)out.push(`<div class="join"><span>${S.done[i]&&S.done[i+1]?(w+S.words[i+1]).toLowerCase():""}</span></div>`);
+ });
+ c.innerHTML=out.join("");
+}
+function reveal(i){const w=S.words[i];S.rev[i]=Math.min(w.length,S.rev[i]+1);S.extra[i]++;if(S.rev[i]>=w.length){S.done[i]=true;S.extra[i]=w.length-1}
+ save();draw();const el=$("w"+i);el?.children[Math.min(S.rev[i],w.length)-1]?.classList.add("pop");if(S.done.every(Boolean))finish(true)}
+$("form").addEventListener("submit",e=>{
+ e.preventDefault();const i=cur();if(i<0)return;
+ const g=$("guess").value.trim().toUpperCase().replace(/[^A-Z]/g,"");if(!g)return;
+ $("guess").value="";
+ if(g===S.words[i]){S.done[i]=true;save();draw();$("msg").textContent=["Nice.","Linked!","Yes.","Clean."][Math.random()*4|0];if(S.done.every(Boolean))finish(true)}
+ else{$("msg").textContent=`Not ${g}. Another letter revealed.`;const el=$("w"+i);el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");setTimeout(()=>reveal(i),300)}
+});
+$("hint").onclick=()=>{const i=cur();if(i>=0){reveal(i);$("msg").textContent="Letter revealed.";$("guess").focus()}};
+const em=i=>cls(i)==="ok"?"🟩":cls(i)==="mid"?"🟨":"🟥";
+function finish(fresh){if(fresh&&window.tomoloGameDone)tomoloGameDone('word-chain',true);
+ $("form").hidden=true;const mid=[1,2,3,4],perfect=mid.every(i=>cls(i)==="ok");
+ $("dTitle").textContent=perfect?"Flawless chain":mid.some(i=>cls(i)==="bad")?"Chain complete, with help":"Chain complete";
+ $("dGrid").textContent=mid.map(em).join("");
+ $("dCmp").innerHTML=S.words.slice(0,5).map((w,i)=>`<span>${(w+S.words[i+1]).toLowerCase()}</span>`).join("");
+ $("next").hidden=num!==today;$("more").hidden=today===0;$("done").classList.add("on");
+ if(fresh&&num===today){const st=store.get("streak",{last:-2,n:0});if(st.last!==today){st.n=st.last===today-1?st.n+1:1;st.last=today;store.set("streak",st)}}
+ const st=store.get("streak",{n:0});if(st.n>1&&num===today)$("dTitle").textContent+=` · ${st.n} day streak`;
+ if(fresh)$("done").scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("share").onclick=async()=>{const t=`Word Chain #${num+1}\n${$("dGrid").textContent}\n${S.words[0]} → … → ${S.words[5]}`;try{await navigator.clipboard.writeText(t);$("share").textContent="Copied to clipboard"}catch{$("share").textContent=t.replace(/\n/g," ")}setTimeout(()=>$("share").textContent="Share result",2500)};
+function tick(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,(m-n)/1000|0);$("cd").textContent=[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,"0")).join(":");if(s===0&&num===today)location.reload()}
+setInterval(tick,1000);tick();
+function drawArc(){$("arcList").innerHTML=Array.from({length:today+1},(_,n)=>{const s=store.get("p"+n,null);return`<button data-n="${n}" class="${s&&s.done.every(Boolean)?"s":""}">${n+1}</button>`}).reverse().join("")}
+$("arcBtn").onclick=$("more").onclick=()=>{drawArc();$("arc").showModal()};
+$("arcList").onclick=e=>{const b=e.target.closest("button");if(b){$("arc").close();load(+b.dataset.n)}};
+$("arcX").onclick=()=>$("arc").close();
+$("helpBtn").onclick=()=>$("help").showModal();$("helpX").onclick=()=>$("help").close();
+if(!store.get("seenHelp",false)){store.set("seenHelp",true)}
+load(today);
+}
+</script>
+<script>document.documentElement.dataset.root="../../"</script><script src="../../js/credits.js"></script></body>
+</html>

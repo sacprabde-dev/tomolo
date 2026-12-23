@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html data-root="../../" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Rain</title>
+<meta name="claude:search" content="Word Rain is a browser vocabulary game: words in Korean, Japanese or Spanish fall like rain over a night city and the player pops each one by picking its English meaning from four buttons. It has combos, hearts, synthesized sound and a review list of missed words at the end. Similar to typing-rain arcade games and flashcard drills.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=Noto+Sans+KR:wght@500;800&family=Noto+Sans+JP:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#10162b;--sky2:#1d2850;--ink:#f3f1ea;--mut:#9aa3c7;--sun:#ffd23f;--bad:#ff6b5b;--ok:#5fe0b0;--card:#ffffff14}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.5 Rubik,"Noto Sans KR","Noto Sans JP",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#hud{display:flex;align-items:center;gap:14px;padding:10px 16px;font-weight:600;z-index:3}
+#hud .sc{font-size:22px;font-weight:800;color:var(--sun);font-variant-numeric:tabular-nums}
+#hud .cb{color:var(--ok);min-width:5em}
+#hud .hp{margin-left:auto;font-size:20px;letter-spacing:2px}
+#hud button{min-width:44px;min-height:44px;border:0;background:var(--card);border-radius:12px;cursor:pointer}
+#field{position:relative;overflow:hidden;background:linear-gradient(var(--sky),var(--sky2) 70%,#2a2350)}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+.city{position:absolute;left:0;right:0;bottom:0;height:26%;pointer-events:none}
+.ground{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--bad);opacity:.35}
+.w{position:absolute;top:0;left:0;transform:translate(-50%,0);padding:8px 14px 10px;border-radius:18px 18px 18px 6px;background:#ffffff1f;border:1px solid #ffffff33;text-align:center;white-space:nowrap;will-change:transform;transition:background .15s,box-shadow .15s}
+.w b{display:block;font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.1}
+.w i{display:block;font-style:normal;font-size:12px;color:var(--mut)}
+.w.t{background:var(--sun);color:#1a1530;border-color:var(--sun);box-shadow:0 0 0 6px #ffd23f33,0 8px 30px #ffd23f55}
+.w.t i{color:#4a3f20}
+.w.shake{animation:sh .3s}
+.w u{position:absolute;top:-9px;right:-6px;text-decoration:none;font:800 10px Rubik,sans-serif;background:var(--ok);color:#0b1022;padding:2px 6px;border-radius:99px}
+.w em{display:block;font-style:normal;font-size:14px;font-weight:600;color:var(--ok);margin-top:2px}
+.w.t em{color:#1f6b4f}
+@keyframes sh{25%{margin-left:-8px}75%{margin-left:8px}}
+.float{position:absolute;transform:translate(-50%,0);font-weight:800;color:var(--ok);pointer-events:none;animation:up .9s ease-out forwards;white-space:nowrap}
+@keyframes up{to{opacity:0;margin-top:-60px}}
+</style>
+<div id="app">
+<div id="hud"><span class="sc" id="score">0</span><span class="cb" id="combo"></span><span class="hp" id="hp" aria-label="lives"></span><button id="mute" aria-label="Sound on" aria-pressed="false">♪</button><button id="pause" aria-label="Pause">❚❚</button></div>
+<div id="field" aria-live="polite">
+<canvas id="fx"></canvas>
+<svg class="city" viewBox="0 0 348 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#0b1022" d="M0 100V60h18V40h14v20h10V30h22v30h8V50h16V20h20v40h12V45h18v15h10V35h24v25h14V55h10V25h18v35h12V50h20v10h8V38h22v22h10V48h16v12h14V30h20v30h12v40z"/><g fill="#ffd23f" opacity=".55"><rect x="50" y="36" width="3" height="4"/><rect x="58" y="44" width="3" height="4"/><rect x="104" y="28" width="3" height="4"/><rect x="104" y="40" width="3" height="4"/><rect x="190" y="42" width="3" height="4"/><rect x="250" y="32" width="3" height="4"/><rect x="258" y="44" width="3" height="4"/><rect x="345" y="38" width="3" height="4"/></g></svg>
+<div class="ground"></div>
+</div>
+<div id="ans"></div>
+</div>
+
+<style>
+#ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:#0b1022;z-index:3}
+#ans button{min-height:58px;border:0;border-radius:16px;background:#ffffff17;font-size:18px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:10px;padding:0 14px;text-align:left;transition:transform .08s,background .15s}
+#ans button:active{transform:scale(.97)}
+#ans button kbd{font:600 12px Rubik,sans-serif;color:var(--mut);border:1px solid #ffffff33;border-radius:6px;padding:1px 6px}
+#ans button.good{background:var(--ok);color:#0b1022}
+#ans button.bad{background:var(--bad);color:#0b1022}
+@media(min-width:760px){#ans{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+
+<style>
+.scr{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 30%,#2a3570,var(--sky) 70%);overflow-y:auto}
+.scr[hidden]{display:none}
+.box{width:min(100%,520px);text-align:center}
+.box h1{font-size:clamp(48px,13vw,84px);font-weight:800;margin:0;line-height:1;letter-spacing:-1px}
+.box h1 span{display:inline-block;animation:drop .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes drop{from{transform:translateY(-80px);opacity:0}}
+.box h1 .y{color:var(--sun)}
+.box p{color:var(--mut);margin:10px 0 22px}
+.opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.opts button{min-height:64px;border:2px solid #ffffff22;background:var(--card);border-radius:16px;cursor:pointer;font-weight:600}
+.opts button[aria-pressed=true]{border-color:var(--sun);background:#ffd23f22}
+.opts button small{display:block;font-size:22px;font-weight:800}
+.mine{text-align:left;background:var(--card);border-radius:16px;padding:14px;margin:-2px 0 14px;font-size:14px;color:var(--mut)}
+.mine[hidden]{display:none}
+.mine b{color:var(--ink)}.mine code{color:var(--sun)}
+.mine textarea{display:block;width:100%;margin-top:8px;min-height:140px;border:1px solid #ffffff33;border-radius:12px;background:#0b1022;color:var(--ink);font:16px/1.5 Rubik,"Noto Sans KR","Noto Sans JP",sans-serif;padding:10px;resize:vertical}
+.mineMsg{margin:8px 0;min-height:20px}.mineMsg.bad{color:var(--bad)}.mineMsg.ok{color:var(--ok)}
+.mineBtns{display:flex;gap:8px}.mineBtns button{flex:1;min-height:44px;border:1px solid #ffffff33;background:transparent;border-radius:12px;cursor:pointer;font-weight:600}
+@media(max-width:520px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}.opts button:last-child:nth-child(odd){grid-column:1/-1}}
+.row{display:flex;justify-content:center;gap:10px;align-items:center;margin-bottom:18px;color:var(--mut);font-size:15px}
+.row input{width:22px;height:22px;accent-color:var(--sun)}
+.go{min-height:58px;width:100%;border:0;border-radius:18px;background:var(--sun);color:#1a1530;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 10px 30px #ffd23f44}
+.go:hover{filter:brightness(1.06)}
+.sec{min-height:48px;width:100%;margin-top:10px;border:1px solid #ffffff33;background:transparent;border-radius:16px;cursor:pointer;font-weight:600}
+.big{font-size:64px;font-weight:800;color:var(--sun);line-height:1}
+.stats{display:flex;justify-content:center;gap:24px;color:var(--mut);margin:8px 0 18px}
+.stats b{display:block;color:var(--ink);font-size:22px}
+.rev{text-align:left;background:var(--card);border-radius:16px;padding:12px 16px;margin-bottom:16px;max-height:34vh;overflow-y:auto}
+.rev h3{margin:0 0 6px;font-size:15px;color:var(--mut);font-weight:600}
+.rev div{display:flex;gap:12px;padding:6px 0;border-top:1px solid #ffffff14;align-items:baseline}
+.rev div b{font-size:20px;min-width:4.5em}.rev div i{font-style:normal;color:var(--mut);font-size:13px}.rev div span{margin-left:auto}
+.next{background:#ffd23f14;border:1px dashed #ffd23f66;border-radius:16px;padding:12px 16px;margin-bottom:14px;font-size:15px;text-align:left}
+.tiny{font-size:12px;color:var(--mut);margin-top:14px}
+</style>
+<div class="scr" id="start">
+<div class="box">
+<h1 id="title" aria-label="Word Rain"></h1>
+<p>Words are falling. New words show their meaning first. After that, it's on you: tap the meaning before they hit the city.</p>
+<div class="opts" id="langs"></div>
+<div class="mine" id="mine" hidden>
+<label for="mineText"><b>Your words</b>, one per line: <code>word = meaning</code></label>
+<textarea id="mineText" rows="7" spellcheck="false" placeholder="gato = cat&#10;perro = dog&#10;casa = house&#10;libro = book"></textarea>
+<p class="mineMsg" id="mineMsg"></p>
+<div class="mineBtns"><button type="button" id="mineSample">Fill a sample</button><button type="button" id="mineCopy">Copy my list</button></div>
+</div>
+<label class="row"><input type="checkbox" id="roman" checked> Show reading hints</label>
+<button class="go" id="play">Play</button>
+<p class="tiny"><a href="../../arcade.html" style="color:var(--sun)">All Tomolo games</a> · Keys 1–4 also work. 100 beginner words per language, the same as Word Rain Cards, or play your own list. Native-speaker review in progress.</p>
+</div>
+</div>
+
+<div class="scr" id="paused" hidden>
+<div class="box"><h1 style="font-size:48px">Paused</h1><p>Take a breath.</p><button class="go" id="resume">Resume</button><button class="sec" id="quit">Quit to menu</button></div>
+</div>
+
+<div class="scr" id="over" hidden>
+<div class="box">
+<p style="margin:0 0 6px" id="scoreLbl">Score</p>
+<div class="big" id="final">0</div>
+<div class="stats"><span><b id="sBest">0</b>best</span><span><b id="sCombo">0</b>top combo</span><span><b id="sAcc">0%</b>accuracy</span></div>
+<div class="rev" id="review"></div>
+<div class="next">Want every word as printable cards with example sentences? <b>Word Rain Cards</b> (100 words per language) are coming soon.<br><br>Like word puzzles? Try today's <a href="../word-chain/index.html" style="color:var(--sun);font-weight:700">Word Chain</a>.</div>
+<button class="go" id="again">Play again</button>
+<button class="sec" id="share">Copy my score</button>
+<button class="sec" id="menu">Change language</button>
+</div>
+</div>
+
+<script>
+{
+const SETS={
+ko:{name:"Korean",flag:"한",font:"'Noto Sans KR'",w:[["사람", "saram", "person", "Basics"], ["친구", "chingu", "friend", "Basics"], ["가족", "gajok", "family", "Basics"], ["엄마", "eomma", "mom", "Basics"], ["아빠", "appa", "dad", "Basics"], ["선생님", "seonsaengnim", "teacher", "Basics"], ["학생", "haksaeng", "student", "Basics"], ["아이", "ai", "child", "Basics"], ["동생", "dongsaeng", "younger sibling", "Basics"], ["이름", "ireum", "name", "Basics"], ["집", "jip", "house, home", "Home"], ["방", "bang", "room", "Home"], ["문", "mun", "door", "Home"], ["창문", "changmun", "window", "Home"], ["의자", "uija", "chair", "Home"], ["책상", "chaeksang", "desk", "Home"], ["침대", "chimdae", "bed", "Home"], ["화장실", "hwajangsil", "bathroom", "Home"], ["부엌", "bueok", "kitchen", "Home"], ["열쇠", "yeolsoe", "key", "Home"], ["밥", "bap", "rice, meal", "Food"], ["물", "mul", "water", "Food"], ["커피", "keopi", "coffee", "Food"], ["우유", "uyu", "milk", "Food"], ["빵", "ppang", "bread", "Food"], ["사과", "sagwa", "apple", "Food"], ["고기", "gogi", "meat", "Food"], ["김치", "gimchi", "kimchi", "Food"], ["차", "cha", "tea", "Food"], ["과일", "gwail", "fruit", "Food"], ["계란", "gyeran", "egg", "Food"], ["식당", "sikdang", "restaurant", "Food"], ["하늘", "haneul", "sky", "Nature"], ["바다", "bada", "sea", "Nature"], ["산", "san", "mountain", "Nature"], ["나무", "namu", "tree", "Nature"], ["꽃", "kkot", "flower", "Nature"], ["비", "bi", "rain", "Nature"], ["눈", "nun", "snow", "Nature"], ["해", "hae", "sun", "Nature"], ["달", "dal", "moon", "Nature"], ["별", "byeol", "star", "Nature"], ["바람", "baram", "wind", "Nature"], ["강", "gang", "river", "Nature"], ["오늘", "oneul", "today", "Time"], ["내일", "naeil", "tomorrow", "Time"], ["어제", "eoje", "yesterday", "Time"], ["아침", "achim", "morning; breakfast", "Time"], ["저녁", "jeonyeok", "evening; dinner", "Time"], ["밤", "bam", "night", "Time"], ["시간", "sigan", "time; hour", "Time"], ["주말", "jumal", "weekend", "Time"], ["지금", "jigeum", "now", "Time"], ["생일", "saengil", "birthday", "Time"], ["학교", "hakgyo", "school", "Places"], ["회사", "hoesa", "company, office", "Places"], ["병원", "byeongwon", "hospital", "Places"], ["가게", "gage", "shop", "Places"], ["시장", "sijang", "market", "Places"], ["은행", "eunhaeng", "bank", "Places"], ["역", "yeok", "station", "Places"], ["공항", "gonghang", "airport", "Places"], ["공원", "gongwon", "park", "Places"], ["도서관", "doseogwan", "library", "Places"], ["길", "gil", "road, way", "Places"], ["나라", "nara", "country", "Places"], ["머리", "meori", "head; hair", "Body"], ["손", "son", "hand", "Body"], ["발", "bal", "foot", "Body"], ["입", "ip", "mouth", "Body"], ["귀", "gwi", "ear", "Body"], ["배", "bae", "stomach, belly", "Body"], ["코", "ko", "nose", "Body"], ["몸", "mom", "body", "Body"], ["책", "chaek", "book", "Things"], ["가방", "gabang", "bag", "Things"], ["돈", "don", "money", "Things"], ["전화", "jeonhwa", "phone; phone call", "Things"], ["옷", "ot", "clothes", "Things"], ["신발", "sinbal", "shoes", "Things"], ["우산", "usan", "umbrella", "Things"], ["표", "pyo", "ticket", "Things"], ["가다", "gada", "to go", "Verbs"], ["오다", "oda", "to come", "Verbs"], ["먹다", "meokda", "to eat", "Verbs"], ["마시다", "masida", "to drink", "Verbs"], ["보다", "boda", "to see, to watch", "Verbs"], ["하다", "hada", "to do", "Verbs"], ["자다", "jada", "to sleep", "Verbs"], ["일하다", "ilhada", "to work", "Verbs"], ["공부하다", "gongbuhada", "to study", "Verbs"], ["사다", "sada", "to buy", "Verbs"], ["좋아하다", "joahada", "to like", "Verbs"], ["알다", "alda", "to know", "Verbs"], ["기다리다", "gidarida", "to wait", "Verbs"], ["좋다", "jota", "to be good", "Describing"], ["크다", "keuda", "to be big", "Describing"], ["작다", "jakda", "to be small", "Describing"], ["맛있다", "masitda", "to be delicious", "Describing"], ["바쁘다", "bappeuda", "to be busy", "Describing"]]},
+ja:{name:"Japanese",flag:"日",font:"'Noto Sans JP'",w:[["人", "ひと · hito", "person", "Basics"], ["友達", "ともだち · tomodachi", "friend", "Basics"], ["家族", "かぞく · kazoku", "family", "Basics"], ["母", "はは · haha", "(my) mother", "Basics"], ["父", "ちち · chichi", "(my) father", "Basics"], ["先生", "せんせい · sensei", "teacher", "Basics"], ["学生", "がくせい · gakusei", "student", "Basics"], ["子ども", "こども · kodomo", "child", "Basics"], ["名前", "なまえ · namae", "name", "Basics"], ["私", "わたし · watashi", "I, me", "Basics"], ["家", "いえ · ie", "house, home", "Home"], ["部屋", "へや · heya", "room", "Home"], ["ドア", "doa", "door", "Home"], ["窓", "まど · mado", "window", "Home"], ["椅子", "いす · isu", "chair", "Home"], ["机", "つくえ · tsukue", "desk", "Home"], ["ベッド", "beddo", "bed", "Home"], ["トイレ", "toire", "toilet, bathroom", "Home"], ["台所", "だいどころ · daidokoro", "kitchen", "Home"], ["鍵", "かぎ · kagi", "key", "Home"], ["ご飯", "ごはん · gohan", "rice, meal", "Food"], ["水", "みず · mizu", "water", "Food"], ["コーヒー", "kōhī", "coffee", "Food"], ["牛乳", "ぎゅうにゅう · gyūnyū", "milk", "Food"], ["パン", "pan", "bread", "Food"], ["りんご", "ringo", "apple", "Food"], ["肉", "にく · niku", "meat", "Food"], ["魚", "さかな · sakana", "fish", "Food"], ["お茶", "おちゃ · ocha", "(green) tea", "Food"], ["野菜", "やさい · yasai", "vegetables", "Food"], ["卵", "たまご · tamago", "egg", "Food"], ["レストラン", "resutoran", "restaurant", "Food"], ["空", "そら · sora", "sky", "Nature"], ["海", "うみ · umi", "sea", "Nature"], ["山", "やま · yama", "mountain", "Nature"], ["木", "き · ki", "tree", "Nature"], ["花", "はな · hana", "flower", "Nature"], ["雨", "あめ · ame", "rain", "Nature"], ["雪", "ゆき · yuki", "snow", "Nature"], ["太陽", "たいよう · taiyō", "sun", "Nature"], ["月", "つき · tsuki", "moon", "Nature"], ["星", "ほし · hoshi", "star", "Nature"], ["風", "かぜ · kaze", "wind", "Nature"], ["川", "かわ · kawa", "river", "Nature"], ["今日", "きょう · kyō", "today", "Time"], ["明日", "あした · ashita", "tomorrow", "Time"], ["昨日", "きのう · kinō", "yesterday", "Time"], ["朝", "あさ · asa", "morning", "Time"], ["夜", "よる · yoru", "night", "Time"], ["時間", "じかん · jikan", "time", "Time"], ["週末", "しゅうまつ · shūmatsu", "weekend", "Time"], ["今", "いま · ima", "now", "Time"], ["誕生日", "たんじょうび · tanjōbi", "birthday", "Time"], ["毎日", "まいにち · mainichi", "every day", "Time"], ["学校", "がっこう · gakkō", "school", "Places"], ["会社", "かいしゃ · kaisha", "company, office", "Places"], ["病院", "びょういん · byōin", "hospital", "Places"], ["店", "みせ · mise", "shop", "Places"], ["駅", "えき · eki", "station", "Places"], ["空港", "くうこう · kūkō", "airport", "Places"], ["公園", "こうえん · kōen", "park", "Places"], ["図書館", "としょかん · toshokan", "library", "Places"], ["銀行", "ぎんこう · ginkō", "bank", "Places"], ["道", "みち · michi", "road, way", "Places"], ["国", "くに · kuni", "country", "Places"], ["町", "まち · machi", "town", "Places"], ["頭", "あたま · atama", "head", "Body"], ["手", "て · te", "hand", "Body"], ["足", "あし · ashi", "foot, leg", "Body"], ["目", "め · me", "eye", "Body"], ["口", "くち · kuchi", "mouth", "Body"], ["耳", "みみ · mimi", "ear", "Body"], ["お腹", "おなか · onaka", "stomach", "Body"], ["体", "からだ · karada", "body", "Body"], ["本", "ほん · hon", "book", "Things"], ["かばん", "kaban", "bag", "Things"], ["お金", "おかね · okane", "money", "Things"], ["電話", "でんわ · denwa", "phone; phone call", "Things"], ["服", "ふく · fuku", "clothes", "Things"], ["靴", "くつ · kutsu", "shoes", "Things"], ["傘", "かさ · kasa", "umbrella", "Things"], ["切符", "きっぷ · kippu", "ticket", "Things"], ["行く", "いく · iku", "to go", "Verbs"], ["来る", "くる · kuru", "to come", "Verbs"], ["食べる", "たべる · taberu", "to eat", "Verbs"], ["飲む", "のむ · nomu", "to drink", "Verbs"], ["見る", "みる · miru", "to see, to watch", "Verbs"], ["する", "suru", "to do", "Verbs"], ["寝る", "ねる · neru", "to sleep", "Verbs"], ["働く", "はたらく · hataraku", "to work", "Verbs"], ["勉強する", "べんきょうする · benkyō suru", "to study", "Verbs"], ["買う", "かう · kau", "to buy", "Verbs"], ["分かる", "わかる · wakaru", "to understand", "Verbs"], ["待つ", "まつ · matsu", "to wait", "Verbs"], ["いい", "ii", "good", "Describing"], ["大きい", "おおきい · ōkii", "big", "Describing"], ["小さい", "ちいさい · chiisai", "small", "Describing"], ["おいしい", "oishii", "delicious", "Describing"], ["忙しい", "いそがしい · isogashii", "busy", "Describing"], ["高い", "たかい · takai", "expensive; tall", "Describing"]]},
+es:{name:"Spanish",flag:"ñ",font:"Rubik",w:[["la persona", "", "person", "Basics"], ["el amigo", "", "friend", "Basics"], ["la familia", "", "family", "Basics"], ["la madre", "", "mother", "Basics"], ["el padre", "", "father", "Basics"], ["el profesor", "", "teacher", "Basics"], ["el estudiante", "", "student", "Basics"], ["el niño", "", "child, boy", "Basics"], ["la hermana", "", "sister", "Basics"], ["el nombre", "", "name", "Basics"], ["la casa", "", "house, home", "Home"], ["la habitación", "", "room, bedroom", "Home"], ["la puerta", "", "door", "Home"], ["la ventana", "", "window", "Home"], ["la silla", "", "chair", "Home"], ["la mesa", "", "table", "Home"], ["la cama", "", "bed", "Home"], ["el baño", "", "bathroom", "Home"], ["la cocina", "", "kitchen", "Home"], ["la llave", "", "key", "Home"], ["la comida", "", "food, meal", "Food"], ["el agua", "", "water", "Food"], ["el café", "", "coffee", "Food"], ["la leche", "", "milk", "Food"], ["el pan", "", "bread", "Food"], ["la manzana", "", "apple", "Food"], ["la carne", "", "meat", "Food"], ["el pescado", "", "fish (as food)", "Food"], ["el té", "", "tea", "Food"], ["la fruta", "", "fruit", "Food"], ["el huevo", "", "egg", "Food"], ["el restaurante", "", "restaurant", "Food"], ["el cielo", "", "sky", "Nature"], ["el mar", "", "sea", "Nature"], ["la montaña", "", "mountain", "Nature"], ["el árbol", "", "tree", "Nature"], ["la flor", "", "flower", "Nature"], ["la lluvia", "", "rain", "Nature"], ["la nieve", "", "snow", "Nature"], ["el sol", "", "sun", "Nature"], ["la luna", "", "moon", "Nature"], ["la estrella", "", "star", "Nature"], ["el viento", "", "wind", "Nature"], ["el río", "", "river", "Nature"], ["hoy", "", "today", "Time"], ["mañana", "", "tomorrow", "Time"], ["ayer", "", "yesterday", "Time"], ["la mañana", "", "morning", "Time"], ["la noche", "", "night", "Time"], ["el tiempo", "", "time; weather", "Time"], ["el fin de semana", "", "weekend", "Time"], ["ahora", "", "now", "Time"], ["el cumpleaños", "", "birthday", "Time"], ["el día", "", "day", "Time"], ["la escuela", "", "school", "Places"], ["la oficina", "", "office", "Places"], ["el hospital", "", "hospital", "Places"], ["la tienda", "", "shop, store", "Places"], ["el mercado", "", "market", "Places"], ["el banco", "", "bank; bench", "Places"], ["la estación", "", "station", "Places"], ["el aeropuerto", "", "airport", "Places"], ["el parque", "", "park", "Places"], ["la biblioteca", "", "library", "Places"], ["la calle", "", "street", "Places"], ["el país", "", "country", "Places"], ["la cabeza", "", "head", "Body"], ["la mano", "", "hand", "Body"], ["el pie", "", "foot", "Body"], ["el ojo", "", "eye", "Body"], ["la boca", "", "mouth", "Body"], ["el estómago", "", "stomach", "Body"], ["el cuerpo", "", "body", "Body"], ["el pelo", "", "hair", "Body"], ["el libro", "", "book", "Things"], ["la bolsa", "", "bag", "Things"], ["el dinero", "", "money", "Things"], ["el teléfono", "", "phone", "Things"], ["la ropa", "", "clothes", "Things"], ["los zapatos", "", "shoes", "Things"], ["el paraguas", "", "umbrella", "Things"], ["el billete", "", "ticket", "Things"], ["ir", "", "to go", "Verbs"], ["venir", "", "to come", "Verbs"], ["comer", "", "to eat", "Verbs"], ["beber", "", "to drink", "Verbs"], ["ver", "", "to see, to watch", "Verbs"], ["hacer", "", "to do, to make", "Verbs"], ["dormir", "", "to sleep", "Verbs"], ["trabajar", "", "to work", "Verbs"], ["estudiar", "", "to study", "Verbs"], ["comprar", "", "to buy", "Verbs"], ["gustar", "", "to like (to please)", "Verbs"], ["esperar", "", "to wait; to hope", "Verbs"], ["bueno", "", "good", "Describing"], ["grande", "", "big", "Describing"], ["pequeño", "", "small", "Describing"], ["rico", "", "tasty; rich", "Describing"], ["ocupado", "", "busy", "Describing"], ["caro", "", "expensive", "Describing"]]},
+wk:{name:"Work Korean",flag:"현",font:"'Noto Sans KR'",w:[["사장님", "sajangnim", "boss, company owner", "People"], ["반장님", "banjangnim", "team leader, foreman", "People"], ["동료", "dongnyo", "coworker", "People"], ["직원", "jigwon", "employee, staff", "People"], ["외국인 근로자", "oegugin geulloja", "foreign worker", "People"], ["관리자", "gwallija", "manager, supervisor", "People"], ["신입", "sinip", "new employee", "People"], ["통역", "tongyeok", "interpreter; interpreting", "People"], ["기숙사", "gisuksa", "dormitory", "People"], ["휴가", "hyuga", "leave, holiday", "People"], ["출근", "chulgeun", "arriving at work", "Work time"], ["퇴근", "toegeun", "leaving work", "Work time"], ["야간 근무", "yagan geunmu", "night shift", "Work time"], ["주간 근무", "jugan geunmu", "day shift", "Work time"], ["교대", "gyodae", "shift change", "Work time"], ["잔업", "janeop", "overtime", "Work time"], ["휴식 시간", "hyusik sigan", "break time", "Work time"], ["점심시간", "jeomsimsigan", "lunch break", "Work time"], ["지각", "jigak", "being late", "Work time"], ["결근", "gyeolgeun", "absence from work", "Work time"], ["안전", "anjeon", "safety", "Safety"], ["위험", "wiheom", "danger", "Safety"], ["조심하다", "josimhada", "to be careful", "Safety"], ["안전모", "anjeonmo", "hard hat", "Safety"], ["안전화", "anjeonhwa", "safety shoes", "Safety"], ["장갑", "janggap", "gloves", "Safety"], ["마스크", "maseukeu", "mask", "Safety"], ["보안경", "boangyeong", "safety goggles", "Safety"], ["비상구", "bisanggu", "emergency exit", "Safety"], ["소화기", "sohwagi", "fire extinguisher", "Safety"], ["화재", "hwajae", "fire (accident)", "Safety"], ["다치다", "dachida", "to get hurt", "Safety"], ["공장", "gongjang", "factory", "Factory"], ["기계", "gigye", "machine", "Factory"], ["전원", "jeonwon", "power (supply)", "Factory"], ["공구", "gonggu", "tool", "Factory"], ["망치", "mangchi", "hammer", "Factory"], ["드라이버", "deuraibeo", "screwdriver", "Factory"], ["상자", "sangja", "box", "Factory"], ["포장", "pojang", "packing, packaging", "Factory"], ["제품", "jepum", "product", "Factory"], ["불량", "bullyang", "defect, faulty item", "Factory"], ["창고", "changgo", "warehouse, storeroom", "Factory"], ["지게차", "jigecha", "forklift", "Factory"], ["켜다", "kyeoda", "to turn on", "Instructions"], ["끄다", "kkeuda", "to turn off", "Instructions"], ["옮기다", "omgida", "to move, to carry", "Instructions"], ["들다", "deulda", "to lift", "Instructions"], ["넣다", "neota", "to put in", "Instructions"], ["꺼내다", "kkeonaeda", "to take out", "Instructions"], ["정리하다", "jeongnihada", "to tidy, to organise", "Instructions"], ["청소하다", "cheongsohada", "to clean", "Instructions"], ["확인하다", "hwaginhada", "to check", "Instructions"], ["보고하다", "bogohada", "to report", "Instructions"], ["멈추다", "meomchuda", "to stop", "Instructions"], ["고장 나다", "gojang nada", "to break down", "Instructions"], ["시작하다", "sijakada", "to start", "Instructions"], ["끝나다", "kkeunnada", "to end, to finish", "Instructions"], ["월급", "wolgeup", "monthly pay", "Pay and papers"], ["통장", "tongjang", "bank account, bankbook", "Pay and papers"], ["계약서", "gyeyakseo", "contract", "Pay and papers"], ["외국인등록증", "oegugin deungnokjeung", "residence card (for foreigners)", "Pay and papers"], ["여권", "yeogwon", "passport", "Pay and papers"], ["서명", "seomyeong", "signature", "Pay and papers"], ["보험", "boheom", "insurance", "Pay and papers"], ["세금", "segeum", "tax", "Pay and papers"], ["송금", "songgeum", "sending money (abroad)", "Pay and papers"], ["상담", "sangdam", "counselling, advice", "Pay and papers"], ["아프다", "apeuda", "to be sick, to hurt", "Health"], ["약국", "yakguk", "pharmacy", "Health"], ["약", "yak", "medicine", "Health"], ["열", "yeol", "fever", "Health"], ["감기", "gamgi", "a cold", "Health"], ["허리", "heori", "lower back", "Health"], ["쉬다", "swida", "to rest", "Health"], ["응급실", "eunggeupsil", "emergency room", "Health"], ["피", "pi", "blood", "Health"], ["붕대", "bungdae", "bandage", "Health"], ["다시 말해 주세요", "dasi malhae juseyo", "please say it again", "Talking"], ["천천히", "cheoncheonhi", "slowly", "Talking"], ["알겠습니다", "algetseumnida", "understood (polite)", "Talking"], ["모르겠습니다", "moreugetseumnida", "I don't understand / I don't know", "Talking"], ["도와주세요", "dowajuseyo", "please help", "Talking"], ["괜찮아요", "gwaenchanayo", "it's okay, I'm fine", "Talking"], ["죄송합니다", "joesonghamnida", "I'm sorry (polite)", "Talking"], ["감사합니다", "gamsahamnida", "thank you (polite)", "Talking"], ["수고하셨습니다", "sugohasyeotseumnida", "thank you for your hard work", "Talking"], ["구내식당", "gunae sikdang", "staff cafeteria", "Talking"], ["버스 정류장", "beoseu jeongnyujang", "bus stop", "Talking"], ["외출", "oechul", "going out", "Talking"], ["농장", "nongjang", "farm", "Farm and site"], ["비닐하우스", "binilhauseu", "greenhouse (plastic)", "Farm and site"], ["수확", "suhwak", "harvest", "Farm and site"], ["물을 주다", "mureul juda", "to water (plants)", "Farm and site"], ["건설 현장", "geonseol hyeonjang", "construction site", "Farm and site"], ["사다리", "sadari", "ladder", "Farm and site"], ["무겁다", "mugeopda", "to be heavy", "Farm and site"], ["가볍다", "gabyeopda", "to be light", "Farm and site"], ["높다", "nopda", "to be high", "Farm and site"], ["안전벨트", "anjeonbelteu", "safety harness, seat belt", "Farm and site"]]}
+};
+const $=i=>document.getElementById(i);
+const store={get(k,d){try{const v=localStorage.getItem("wr_"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("wr_"+k,JSON.stringify(v))}catch{}}};
+let lang=store.get("lang","ko"),roman=store.get("roman",true),muted=store.get("muted",false);
+const field=$("field"),fx=$("fx"),ctx=fx.getContext("2d"),ansEl=$("ans");
+
+/* title split-drop */
+$("title").innerHTML=[..."Word"].map((c,i)=>`<span style="animation-delay:${i*.07}s">${c}</span>`).join("")+" "+[..."Rain"].map((c,i)=>`<span class="y" style="animation-delay:${(i+4)*.07}s">${c}</span>`).join("");
+
+const langs=$("langs");
+function drawLangs(){langs.innerHTML=Object.entries(SETS).map(([k,s])=>`<button data-l="${k}" aria-pressed="${k===lang}"><small>${s.flag}</small>${s.name}</button>`).join("")+`<button data-l="my" aria-pressed="${lang==="my"}"><small>✎</small>My list</button>`;$("mine").hidden=lang!=="my";if(lang==="my")checkMine()}
+function parseMine(txt){const ok=[],bad=[],seen=new Set();txt.split(/\r?\n/).forEach((line,i)=>{const l=line.trim();if(!l)return;const m=l.match(/^(.+?)\s*(?:=|\t|\s-\s|:)\s*(.+)$/);if(!m){bad.push(i+1);return}const w=m[1].trim(),mean=m[2].trim();if(!w||!mean||seen.has(mean.toLowerCase())){bad.push(i+1);return}seen.add(mean.toLowerCase());ok.push([w,"",mean,"Mine"])});return{ok,bad}}
+function checkMine(){const r=parseMine($("mineText").value),msg=$("mineMsg");store.set("mine",$("mineText").value);
+ if(r.ok.length<4){msg.className="mineMsg bad";msg.textContent=`Add at least 4 words (you have ${r.ok.length}).`+(r.bad.length?` Check line ${r.bad.slice(0,5).join(", ")}.`:"");return null}
+ msg.className="mineMsg ok";msg.textContent=`${r.ok.length} words ready.`;if(r.bad.length){const s=document.createElement("span");s.style.color="var(--bad)";s.textContent=` Skipping line ${r.bad.slice(0,5).join(", ")}: it needs "word = meaning", and each meaning must be different.`;msg.appendChild(s)}return r.ok}
+$("mineText").value=store.get("mine","");
+drawLangs();
+langs.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lang=b.dataset.l;store.set("lang",lang);drawLangs()});
+$("mineText").addEventListener("input",checkMine);
+$("mineSample").onclick=()=>{$("mineText").value="gato = cat\nperro = dog\ncasa = house\nlibro = book\nagua = water\nsol = sun";checkMine()};
+$("mineCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("mineText").value);$("mineCopy").textContent="Copied"}catch{$("mineCopy").textContent="Select the text and copy it"}setTimeout(()=>$("mineCopy").textContent="Copy my list",2000)};
+$("roman").checked=roman;$("roman").addEventListener("change",e=>{roman=e.target.checked;store.set("roman",roman)});
+
+/* sound */
+let ac=null;
+function tone(f,d,type="sine",v=.15,slide=0){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const sPop=c=>{const n=[0,2,4,7,9,12,14,16][Math.min(c,7)];tone(523*2**(n/12),.18,"triangle",.18,1.5)};
+const sBad=()=>tone(150,.25,"sawtooth",.08,.6);
+const sMiss=()=>tone(90,.4,"sine",.25,.4);
+
+/* particles */
+let parts=[];
+function resize(){const r=field.getBoundingClientRect(),d=devicePixelRatio||1;fx.width=r.width*d;fx.height=r.height*d;ctx.setTransform(d,0,0,d,0,0)}
+const ro=new ResizeObserver(resize);ro.observe(field);
+function burst(x,y,col){for(let i=0;i<22;i++){const a=Math.random()*6.283,s=80+Math.random()*220;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,l:1,c:col})}}
+
+/* rain streaks */
+const drops=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),s:.4+Math.random()*.8}));
+
+/* game state */
+let G=null,raf=0,last=0;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function start(){
+ if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch{}}
+ ac?.resume?.();
+ let set=SETS[lang];
+ if(lang==="my"){const w=checkMine();if(!w){$("mineText").focus();return}set={name:"My list",font:"Rubik,'Noto Sans KR','Noto Sans JP'",w}}
+ G={set,bag:[],again:[],seen:new Set(),words:[],score:0,combo:0,best:0,hp:3,hits:0,tries:0,missed:new Map(),t:0,spawnIn:.3,target:null,running:true};
+ field.querySelectorAll(".w,.float").forEach(n=>n.remove());
+ ["start","over","paused"].forEach(i=>$(i).hidden=true);
+ hud();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function nextWord(){if(G.again.length&&Math.random()<.5)return G.again.shift();if(!G.bag.length)G.bag=shuffle([...G.set.w]);return G.bag.pop()}
+function relearn(d){G.missed.set(d[0],d);if(!G.again.includes(d))G.again.push(d)}
+function level(){return Math.min(1,G.hits/45)}
+function spawn(){
+ const W=field.clientWidth,d=nextWord();
+ if(G.words.some(o=>o.d===d))return;
+ const el=document.createElement("div");el.className="w";
+ const fresh=!G.seen.has(d[0]);G.seen.add(d[0]);
+ el.innerHTML=`${fresh?'<u>NEW</u>':''}<b style="font-family:${G.set.font},sans-serif"></b>${roman&&d[1]?"<i></i>":""}${fresh?"<em></em>":""}`;
+ el.querySelector("b").textContent=d[0];if(roman&&d[1])el.querySelector("i").textContent=d[1];if(fresh)el.querySelector("em").textContent=d[2];
+ if(fresh)el.classList.add("new");
+ field.appendChild(el);
+ const pad=Math.min(90,W*.18);
+ const o={d,el,x:pad+Math.random()*(W-2*pad),y:-60,v:(42+level()*46+Math.max(0,G.hits-45)*.8)*(.85+Math.random()*.3)*(field.clientHeight/600)};
+ el.style.left=o.x+"px";G.words.push(o);
+}
+function pickTarget(){
+ if(G.target&&G.words.includes(G.target))return;
+ let t=null;for(const o of G.words)if(!t||o.y>t.y)t=o;
+ if(t!==G.target){G.target?.el.classList.remove("t");G.target=t;t?.el.classList.add("t");drawAnswers()}
+}
+function drawAnswers(){
+ const t=G.target;if(!t){ansEl.innerHTML=[1,2,3,4].map(n=>`<button disabled><kbd>${n}</kbd></button>`).join("");return}
+ const same=shuffle(G.set.w.filter(w=>w[2]!==t.d[2]&&w[3]===t.d[3])),rest=shuffle(G.set.w.filter(w=>w[2]!==t.d[2]&&w[3]!==t.d[3]));
+ const others=[...same.slice(0,2),...rest].slice(0,3).map(w=>w[2]);
+ G.opts=shuffle([t.d[2],...others]);
+ ansEl.innerHTML=G.opts.map((m,i)=>`<button data-i="${i}"><kbd>${i+1}</kbd><span></span></button>`).join("");
+ [...ansEl.children].forEach((b,i)=>b.querySelector("span").textContent=G.opts[i]);
+}
+function answer(i){
+ if(!G?.running||!G.target||G.opts==null)return;
+ const t=G.target,btn=ansEl.children[i];G.tries++;
+ if(G.opts[i]===t.d[2]){
+  G.hits++;G.combo++;G.best=Math.max(G.best,G.combo);G.score+=10*mult();
+  sPop(G.combo);btn?.classList.add("good");
+  burst(t.x,t.y+20,"#ffd23f");
+  const f=document.createElement("div");f.className="float";f.style.left=t.x+"px";f.style.top=t.y+"px";f.textContent=t.d[0]+" = "+t.d[2];field.appendChild(f);setTimeout(()=>f.remove(),900);
+  remove(t);
+ }else{
+  G.combo=0;sBad();btn?.classList.add("bad");btn&&(btn.disabled=true);
+  relearn(t.d);t.el.classList.remove("shake");void t.el.offsetWidth;t.el.classList.add("shake");
+ }
+ hud();
+}
+function remove(o){o.el.remove();G.words=G.words.filter(x=>x!==o);if(G.target===o)G.target=null}
+const mult=()=>Math.min(5,1+Math.floor(G.combo/5));
+function hud(){$("score").textContent=G.score;$("combo").textContent=G.combo>1?`×${mult()} · ${G.combo} combo`:"";$("hp").textContent="♥".repeat(G.hp)+"♡".repeat(3-G.hp)}
+
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ const H=field.clientHeight,W=field.clientWidth;
+ if(G.running){
+  G.t+=dt;G.spawnIn-=dt;
+  const maxOn=2+Math.round(level()*2);
+  if(!G.words.length)G.spawnIn=Math.min(G.spawnIn,.35);
+  if(G.spawnIn<=0&&G.words.length<maxOn){spawn();G.spawnIn=2.4-level()*1.3}
+  for(const o of [...G.words]){
+   o.y+=o.v*dt;o.el.style.transform=`translate(-50%,${o.y}px)`;
+   if(o.y>H-70){G.hp--;G.combo=0;sMiss();relearn(o.d);burst(o.x,H-20,"#ff6b5b");remove(o);field.animate?.([{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"none"}],{duration:250});hud();if(G.hp<=0){end();return}}
+  }
+  pickTarget();
+ }
+ ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle="#9aa3c733";ctx.lineWidth=1;ctx.beginPath();
+ for(const d of drops){d.y+=dt*d.s*.9;if(d.y>1)d.y=-.05;const x=d.x*W,y=d.y*H;ctx.moveTo(x,y);ctx.lineTo(x-3,y+14*d.s)}
+ ctx.stroke();
+ parts=parts.filter(p=>(p.l-=dt*1.6)>0);
+ for(const p of parts){p.vy+=400*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=p.l;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,3*p.l+1,0,6.283);ctx.fill()}
+ ctx.globalAlpha=1;
+ raf=requestAnimationFrame(loop);
+}
+function end(){
+ G.running=false;
+ const key="best_"+lang,old=store.get(key,0),b=Math.max(old,G.score);store.set(key,b);
+ $("scoreLbl").textContent=G.score>old&&old>0?"New best!":"Score";
+ $("final").textContent=G.score;$("sBest").textContent=b;$("sCombo").textContent=G.best;
+ $("sAcc").textContent=G.tries?Math.round(G.hits/G.tries*100)+"%":"–";
+ const m=[...G.missed.values()];
+ const rev=$("review");rev.innerHTML=m.length?`<h3>Review these</h3>`+m.map(()=>`<div><b></b><i></i><span></span></div>`).join(""):`<h3>No mistakes. Impressive.</h3>`;
+ m.forEach((d,i)=>{const r=rev.children[i+1];r.children[0].textContent=d[0];r.children[0].style.fontFamily=G.set.font+",sans-serif";r.children[1].textContent=d[1];r.children[2].textContent=d[2]});
+ $("over").hidden=false;$("again").focus();window.tomoloGameDone&&tomoloGameDone('word-rain',G.hits>=8);
+}
+function pause(){if(!G?.running)return;G.running=false;$("paused").hidden=false;$("resume").focus()}
+function resume(){$("paused").hidden=true;G.running=true;last=performance.now()}
+
+ansEl.addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b)answer(+b.dataset.i)});
+addEventListener("keydown",e=>{if(e.key>="1"&&e.key<="4"&&G?.running){answer(+e.key-1);e.preventDefault()}else if(e.key==="Escape"||e.key==="p"){G?.running?pause():(!$("paused").hidden&&resume())}});
+$("play").onclick=start;$("again").onclick=start;
+$("menu").onclick=$("quit").onclick=()=>{G&&(G.running=false);["over","paused"].forEach(i=>$(i).hidden=true);$("start").hidden=false};
+$("pause").onclick=pause;$("resume").onclick=resume;
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+$("share").onclick=async()=>{const t=`Word Rain 🌧 ${G.set.name}: ${G.score} pts, ${G.best} combo`;try{await navigator.clipboard.writeText(t);$("share").textContent="Copied!"}catch{$("share").textContent=t}setTimeout(()=>$("share").textContent="Copy my score",2500)};
+const mb=$("mute");const drawMute=()=>{mb.textContent=muted?"✕":"♪";mb.setAttribute("aria-label",muted?"Sound off":"Sound on");mb.style.opacity=muted?.5:1};drawMute();
+mb.onclick=()=>{muted=!muted;store.set("muted",muted);drawMute()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({lang,roman}));
+}
+</script>
+<script>document.documentElement.dataset.root="../../"</script><script src="../../js/credits.js"></script></body>
+</html>
