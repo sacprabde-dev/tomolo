@@ -944,3 +944,8 @@ body:has(#desk) .nav .crchip{color:#5B3A00!important}
 @media(max-width:760px){html:lang(si) .nav .crchip,html:lang(ta) .nav .crchip{display:none}html:lang(si) .nav .act .btn,html:lang(ta) .nav .act .btn{font-size:13px;padding-inline:14px;white-space:nowrap}}
 @media(max-width:400px){.nav .act{gap:4px}.nav .crchip{padding-inline:8px}}
 .unit{min-width:0;max-width:100%}.unit *{min-width:0;overflow-wrap:anywhere}@media(max-width:400px){:has(>.unit){grid-template-columns:minmax(0,1fr)}}@media(min-width:761px) and (max-width:1440px){html:lang(ta) .nav .crchip{display:none}}
+
+/* the room you arrive in from the intro doors */
+.roomart{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:32px;box-shadow:0 40px 80px -40px rgba(25,28,51,.45)}
+.simple .hgrid:has(.roomart){grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+@media(max-width:900px){.simple .hgrid:has(.roomart){grid-template-columns:minmax(0,1fr)}.roomart{border-radius:22px}}
