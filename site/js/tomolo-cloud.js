@@ -172,10 +172,10 @@
   /* prices and notices set in Studio replace the built-in ones */
   function siteData() {
     var one = function (p) { return rest(p).catch(function () { return [] }) };
-    Promise.all([one('tomolo_settings?select=key,value&key=in.(site,payments)'), one('tomolo_notices?select=title,link&placement=eq.banner&published=eq.true&order=created_at.desc&limit=1'), one('tomolo_plans?select=*&active=eq.true&order=sort')]).then(function (r) {
+    Promise.all([one('tomolo_settings?select=key,value&key=in.(site,payments,currencies)'), one('tomolo_notices?select=title,link&placement=eq.banner&published=eq.true&order=created_at.desc&limit=1'), one('tomolo_plans?select=*&active=eq.true&order=sort')]).then(function (r) {
       var S = {}; r[0].forEach(function (x) { S[x.key] = x.value || {} }); var site = S.site || {}, n = r[1][0], t = n ? n.title : site.announcement, l = n ? n.link : site.announcement_link;
       if (t) { var ok = l && /^(https:\/\/|[a-z0-9-]+\.html)/i.test(l), b = document.createElement(ok ? 'a' : 'div'); b.className = 'tc-bar'; b.textContent = t; if (ok) b.href = l; document.body.insertBefore(b, document.body.firstChild) }
-      if (window.TomoloMoney) { TomoloMoney.setLive(!!(S.payments || {}).live); TomoloMoney.setPlans(r[2]) }
+      if (window.TomoloMoney) { TomoloMoney.setLive(!!(S.payments || {}).live); TomoloMoney.setRates(S.currencies); TomoloMoney.setPlans(r[2]) }
     }).then(null, function () {});
   }
 
@@ -193,7 +193,7 @@
   if (hasSession) boot();
   /* light work after the page is idle: counts and reviews */
   var idle = window.requestIdleCallback || function (f) { setTimeout(f, 1200) };
-  idle(function () { setTimeout(askConsent, 2500); track('page_view', {}); showReviews(); siteData() });
+  idle(function () { (function () { var asked = false, ask = function () { if (asked) return; asked = true; removeEventListener('scroll', sc); askConsent() }, sc = function () { if (scrollY > innerHeight * .8) ask() }; addEventListener('scroll', sc, { passive: true }); setTimeout(ask, 15000) })(); track('page_view', {}); showReviews(); siteData() });
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('#onbGo'); if (a) track('plan_made', ls.get('tomolo.plan', {})) });
   if (document.getElementById('player')) track('lesson_start', { lang: document.body.dataset.lang, unit: parseInt(location.hash.slice(1), 10) || 1 });
 })();
