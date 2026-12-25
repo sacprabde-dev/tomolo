@@ -4,7 +4,7 @@
 .tm-seg button[aria-pressed=true]{background:#fff;color:#191C33;box-shadow:0 4px 12px -6px rgba(25,28,51,.4)}
 .tm-seg em{font-style:normal;color:#17683F;font-weight:700;margin-left:4px}.tm-seg button:focus-visible,.tp-btn:focus-visible,.co button:focus-visible{outline:3px solid #7C90F0;outline-offset:2px}
 .tp-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-bottom:30px}
-.tp-grid{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:20px;align-items:center}
+.tp-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:center}
 .tp-card{position:relative;display:flex;flex-direction:column;padding:30px;border-radius:28px;background:#fff;color:#191C33;box-shadow:0 20px 44px -34px rgba(25,28,51,.5);font-family:'Figtree',system-ui,sans-serif}
 .tp-card h3{font:700 21px/1.2 'Gabarito',system-ui,sans-serif;margin:0 0 14px;color:inherit}
 .tp-price{font:800 40px/1 'Gabarito',system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0;letter-spacing:-.02em;color:inherit}.tp-sub{margin:8px 0 20px;color:#4A4F6A;font-size:15px;line-height:1.45;min-height:2.9em}
@@ -89,3 +89,7 @@
 .tm-cur{display:inline-flex;align-items:center;gap:10px;color:#4A4F6A;font:600 15px/1.2 'Figtree',system-ui,sans-serif}.tm-cur select{appearance:none;-webkit-appearance:none;min-height:52px;max-width:100%;padding:0 46px 0 20px;border:0;border-radius:999px;color:#191C33;font:700 15px/1.2 'Figtree',system-ui,sans-serif;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%232F49D1' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 20px center;box-shadow:inset 0 0 0 2px #ECE9F1}.tm-cur select:hover{box-shadow:inset 0 0 0 2px #7C90F0}.tm-cur select:focus-visible{outline:3px solid #7C90F0;outline-offset:2px}
 .co-sum .tm-cur{display:grid;gap:6px}.co-sum .tm-cur select{width:100%}@media (max-width:560px){.tp-bar .tm-cur{width:100%;display:grid;gap:6px}.tp-bar .tm-cur select{width:100%}}
 .tp-price{white-space:nowrap}.tp-price.lg{font-size:clamp(26px,2.5vw,32px)!important}.tp-card.hot .tp-price.lg{font-size:clamp(32px,3vw,40px)!important}
+
+/* the exam pass and schools: one line each */
+.tp-grid .tp-card.hot{order:-1}.tp-rows{list-style:none;margin:26px 0 0;padding:0;border-top:1px solid #DFE1EC;font-family:'Figtree',system-ui,sans-serif;color:#191C33}.tp-rows li{display:grid;grid-template-columns:1fr auto 170px;gap:28px;align-items:center;padding:18px 0;border-bottom:1px solid #DFE1EC}.tp-rows h3{font:700 20px/1.2 'Gabarito',system-ui,sans-serif;margin:0}.tp-rows p{margin:4px 0 0;color:#4A4F6A;font-size:16px;line-height:1.45}.tp-rp{text-align:right}.tp-rp b{display:block;font:800 24px/1.1 'Gabarito',system-ui,sans-serif;font-variant-numeric:tabular-nums}.tp-rp span{color:#4A4F6A;font-size:15px}
+@media(max-width:900px){.tp-grid{grid-template-columns:1fr}.tp-rows li{grid-template-columns:1fr auto;gap:12px 16px}.tp-rows .tp-btn{grid-column:1/-1}}
