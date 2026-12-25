@@ -61,7 +61,7 @@ doors.forEach(function(a){['pointerenter','focus'].forEach(function(n){a.addEven
 function film(){vids.forEach(function(v){v.remove()});vids=[];if(calm||save){b.classList.remove('opening');return}
 var t=tall.matches,name=t?(night?'loop-mn':'loop-m'):night?'loop-n':'loop',lp=clip(name,{loop:true});if(lp){vids.push(lp);cam.insertBefore(lp,glow)}
 if(!t&&!night&&b.classList.contains('opening')){var op=clip('open',{});vids.push(op);cam.insertBefore(op,glow);var next=function(){if(next){next=null;b.classList.remove('opening');lp.currentTime=0;show(lp);setTimeout(function(){op.classList.remove('on')},120)}};op.onended=op.onerror=function(){next&&next()};setTimeout(function(){if(op.currentTime<.05)next&&next()},3500);show(op)}else{b.classList.remove('opening');if(lp)show(lp)}
-if(!t&&!night)setTimeout(function(){['main','school','teach'].reduce(function(p,k){return p.then(function(){return fetchFly(k)})},Promise.resolve())},2600)}
+if(!t&&!night)setTimeout(function(){fetchFly('main')},2600)}
 film();tall.addEventListener('change',film);d.addEventListener('visibilitychange',function(){vids.forEach(function(v){if(!v.loop)return;d.hidden?v.pause():v.classList.contains('on')&&v.play().catch(function(){})})});
 /* rooms behind the doors load quietly afterwards */
 setTimeout(function(){if(!save)['main','school','teach'].forEach(function(k){new Image().src='img/film/in-'+k+'.webp'})},2200);
