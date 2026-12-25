@@ -46,7 +46,7 @@
   /* home: the framed world shows the language you point at, and slowly tours them all */
   var cyc=$('[data-cycle]');
   if(cyc){var ws=$$('.w',cyc),info=JSON.parse(cyc.dataset.cycle),sign=$('.sign',cyc),pills=$$('[data-pick]'),cur=0,timer=null,lo=$('.lobox img',cyc),note=$('#heroNote');
-    var load=function(x){if(x&&x.dataset.src){x.src=x.dataset.src;delete x.dataset.src}};
+    var load=function(x){if(x&&(innerWidth<=760?x.dataset.src.replace('.webp','-m.webp'):x.dataset.src)){x.src=(innerWidth<=760?x.dataset.src.replace('.webp','-m.webp'):x.dataset.src);delete x.dataset.src}};
     var show=function(i){if(i===cur&&ws[i].classList.contains('on'))return;cur=i;load(ws[i]);load(ws[(i+1)%ws.length]);ws.forEach(function(x,k){x.classList.toggle('on',k===i)});
       if(sign){sign.style.opacity=0;setTimeout(function(){sign.textContent=info[i].sign;sign.style.fontFamily=info[i].font;sign.style.opacity=1},250)}
       pills.forEach(function(c,k){c.setAttribute('aria-current',k===i?'true':'false')});
@@ -154,8 +154,8 @@
   if(code&&path){var lp={};try{lp=(JSON.parse(localStorage.getItem('tomolo.lessons')||'{}')[code])||{}}catch(e){}
     var done=lp.done||[],nextSet=false;
     path.querySelectorAll('[data-u]').forEach(function(a){var n=+a.dataset.u;
-      if(done.indexOf(n)>-1){a.classList.add('done');a.querySelector('.lv').textContent='✓ Done';}
-      else if(!nextSet){nextSet=true;a.classList.add('next');a.insertAdjacentHTML('beforeend','<span class="nextchip">Start</span>');}});}
+      if(done.indexOf(n)>-1){a.classList.add('done');a.querySelector('.lv').textContent=a.closest('.cps')?'✓':'✓ Done';}
+      else if(!nextSet){nextSet=true;a.classList.add('next');a.insertAdjacentHTML('beforeend','<span class="nextchip">Start</span>');}});var ho=location.hash.length>1&&document.getElementById(location.hash.slice(1)),nx=path.querySelector('.next'),op=ho&&ho.closest('.cps')?ho:nx&&nx.closest('details');if(op&&op.tagName==='DETAILS'){path.querySelectorAll('details').forEach(function(d){d.open=d===op});if(op===ho)op.scrollIntoView({block:'start'})}}
 })();
 
 /* ===== The door: a ring of the o opens, and you step into that language ===== */
@@ -185,7 +185,7 @@
     var k=/^(index\.html|)$/.test(f)?'home':/^(ko|ja|es|fr|si|ta)\.html$/.test(f)?'learn':/^arcade/.test(f)?'games':/^(classes|teacher|teachers|teach|checkout)\.html$/.test(f)?'classes':/^my/.test(f)?'me':'';
     var a=k&&t.querySelector('[data-tab='+k+']');if(a)a.setAttribute('aria-current','page')}
   /* long paths show the next few lessons first */
-  var p=document.querySelector('#path .path');if(p&&p.children.length>8){var it=[].slice.call(p.children),n=Math.max(0,it.findIndex(function(x){return x.classList.contains('next')})),from=Math.max(0,Math.min(n,it.length-8)),b=document.createElement('button');b.type='button';b.className='btn b-soft pathmore';b.textContent='Show all '+it.length+' lessons';
+  var p=document.querySelector('#path .path');if(p&&!p.classList.contains('cps')&&p.children.length>8){var it=[].slice.call(p.children),n=Math.max(0,it.findIndex(function(x){return x.classList.contains('next')})),from=Math.max(0,Math.min(n,it.length-8)),b=document.createElement('button');b.type='button';b.className='btn b-soft pathmore';b.textContent='Show all '+it.length+' lessons';
     it.forEach(function(x,i){x.hidden=i<from||i>=from+8});p.after(b);b.onclick=function(){it.forEach(function(x){x.hidden=false});b.remove();it[0].focus()}}
   document.addEventListener('keydown',function(e){var n=document.querySelector('.nav.open');if(e.key==='Escape'&&n){n.classList.remove('open');var m=n.querySelector('.menu');m.setAttribute('aria-expanded','false');m.focus()}});
 })();

@@ -18,7 +18,7 @@
   function join(s) { return s[0].join(' ') }
   function face(t) { return l === 'ja' ? t.replace(/ /g, '') : l === 'ko' && /^(\S )+\S$/.test(t) ? t.replace(/ /g, '') : t }
   function has(t) { return window.TomoloVoice && TomoloVoice.has(l, t) }
-  function sets() { var a = units().map(function (u, i) { return { t: u.t, u: i } }); (STORY[l] || []).forEach(function (x, i) { a.push({ t: x[0], st: i }) }); return a }
+  function sets() { var a = []; units().forEach(function (u, i) { if (has(u.words[0][0])) a.push({ t: u.t, u: i }) }); (STORY[l] || []).forEach(function (x, i) { a.push({ t: x[0], st: i }) }); return a }
   function near(i, take) { var U = units(), out = []; for (var d = 0; d < U.length && out.length < 24; d++) (d ? [i - d, i + d] : [i]).forEach(function (k) { if (U[k]) out = out.concat(take(U[k])) }); return out }
   function pick(ans, pool, n) { var seen = {}, o = []; seen[face(ans)] = 1; pool.forEach(function (x) { if (o.length < n && !seen[face(x)]) { seen[face(x)] = 1; o.push(x) } }); return shuf([ans].concat(o)) }
   function bare(t) { return t.replace(/[\s.,?!¿¡。、？！]/g, '').toLowerCase() }

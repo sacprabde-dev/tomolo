@@ -2,7 +2,7 @@
    Reads what the lessons, listening sets, calls and review cards already keep on this device. */
 (function () {
   'use strict';
-  var NM = { ko: ['Korean', '한국어'], ja: ['Japanese', '日本語'], es: ['Spanish', 'Español'], fr: ['French', 'Français'], si: ['Sinhala', 'සිංහල'], ta: ['Tamil', 'தமிழ்'] }, LAST = { ko: 32, ja: 16, es: 16, fr: 16, si: 16, ta: 16 }, SETS = { ko: 38, ja: 18, es: 18, fr: 18, si: 0, ta: 0 };
+  var NM = { ko: ['Korean', '한국어'], ja: ['Japanese', '日本語'], es: ['Spanish', 'Español'], fr: ['French', 'Français'], si: ['Sinhala', 'සිංහල'], ta: ['Tamil', 'தமிழ்'] }, LAST = { ko: 32, ja: 16, es: 16, fr: 16, si: 16, ta: 16 }, SETS = { ko: 46, ja: 34, es: 34, fr: 34, si: 0, ta: 0 };
   var get = function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v } catch (e) { return d } }, set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) };
   function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }
