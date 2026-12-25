@@ -21,8 +21,8 @@
   function seed() { var L = window.TOMOLO_LESSONS, P = ls.get('tomolo.lessons', {}); if (!L || ls.get('tomolo.srs.seed', 0)) return; Object.keys(P).forEach(function (k) { ((P[k] || {}).done || []).forEach(function (u) { var U = L[k] && L[k].units[u - 1]; U && U.words.forEach(function (w) { meet(k, w) }) }) }); ls.set('tomolo.srs.seed', 1) }
   var voices = []; function lv() { try { voices = speechSynthesis.getVoices() } catch (e) {} } lv(); try { speechSynthesis.addEventListener('voiceschanged', lv) } catch (e) {}
   function voice(l) { return voices.filter(function (v) { return v.lang.toLowerCase().replace('_', '-').indexOf(l) === 0 })[0] }
-  function say(t, l, pitch, done) { var v = voice(l); if (!v) { done && done(); return false } var u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = .9; u.pitch = pitch || 1; u.onend = u.onerror = function () { done && done() }; speechSynthesis.speak(u); return true }
-  window.TomoloReview = { meet: meet, grade: grade, queue: queue, all: all, next: next, say: say, voice: voice, days: days };
+  function say(t, l, pitch, done) { if (window.TomoloVoice && TomoloVoice.play(l, t, { man: pitch && pitch < 1, done: done })) return true; var v = voice(l); if (!v) { done && done(); return false } var u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = .9; u.pitch = pitch || 1; u.onend = u.onerror = function () { done && done() }; speechSynthesis.speak(u); return true }
+  window.TomoloReview = { meet: meet, grade: grade, queue: queue, all: all, next: next, say: say, voice: voice, sound: function (l) { return window.TomoloVoice && TomoloVoice.has(l) ? { lang: l, recorded: true } : voice(l) }, can: function (t, l) { return !!voice(l) || !!(window.TomoloVoice && TomoloVoice.has(l, t)) }, days: days };
 
   /* ---------- the card that says what to do tonight ---------- */
   var DAY = 864e5;

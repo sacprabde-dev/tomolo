@@ -126,7 +126,7 @@
     out.innerHTML=/^TOMO-\d{4}-[A-Z0-9]{6}$/.test(v)?(v==='TOMO-2026-MX0001'?'<div class="callout jade"><b>This is our example certificate.</b> It shows how a real one will look when you check its number here.</div>':'<div class="callout pink"><b>Not found.</b> Check the number on the certificate and try again.</div>'):'<div class="callout pink">Certificate numbers look like <span class="kbd">TOMO-2026-MX0001</span>.</div>';});
 
   // demo forms
-  /* [data-unlock] links now open the Plans page, where credits and Korean Plus are explained */
+  /* [data-unlock] links now open the Plans page, where credits and Tomolo Plus are explained */
 })();
 
 /* cookie consent banner (shown on every page until a choice is made) */

@@ -1,4 +1,4 @@
-/* Tomolo credits: 5 free every day, a new lesson costs 2, games give a little back (up to 3 a day). Korean Plus has no limit.
+/* Tomolo credits: 5 free every day, a new lesson costs 2, games give a little back (up to 3 a day). Tomolo Plus has no limit.
    Kept on the device for now, so treat it as a friendly limit, not a lock: paid access itself is granted only by the server. */
 (function () {
   'use strict';
@@ -7,6 +7,8 @@
   function read() { var c; try { c = JSON.parse(localStorage.getItem(K)) } catch (e) {} c = c || { n: 0, day: '', games: 0, open: [] };
     if (c.day !== day()) { c.n = Math.min(CAP, Math.max(0, c.n) + DAILY); c.day = day(); c.games = 0; write(c) } return c }
   function write(c) { try { localStorage.setItem(K, JSON.stringify(c)) } catch (e) {} document.dispatchEvent(new CustomEvent('tomolo:credits', { detail: c })) }
+  /* what was finished today, for the numbered steps in today.js */
+  window.TomoloDay = { get: function () { var t = get('tomolo.today'); return t && t.d === day() ? t : { d: day() } }, did: function (k, v) { var t = this.get(); t[k] = v || 1; try { localStorage.setItem('tomolo.today', JSON.stringify(t)) } catch (e) {} } };
   function get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }
   function paid() { var p = get('tomolo.plus'); return !!p && new Date(p) > new Date() }
   /* The free week: one tap, no card, nothing to cancel. It ends by itself and everything opened in it stays open. */
@@ -36,7 +38,7 @@
   document.addEventListener('tomolo:credits', chip); chip();
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-trial]'); if (!b) return; if (startTrial() || plus()) { if (b.dataset.trial === 'reload') location.reload(); else paint() } });
   /* [data-trialbox] shows one honest card: offer, running, or what the week gave you */
-  function paint() { [].forEach.call(document.querySelectorAll('[data-trialbox]'), function (box) { var t = trial(), h = '', FREE = Math.floor(DAILY * 7 / COST);
+  function paint() { if (plus()) [].forEach.call(document.querySelectorAll('.pl-b [data-trial]'), function (b) { var a = document.createElement('a'); a.className = b.className; a.href = 'index.html#languages'; a.textContent = 'Everything is open now'; b.replaceWith(a) }); [].forEach.call(document.querySelectorAll('[data-trialbox]'), function (box) { var t = trial(), h = '', FREE = Math.floor(DAILY * 7 / COST);
     if (paid()) h = ''; else if (!t) h = '<div class="trl"><div><b>Try a week with no limit</b><p>Open any lesson for 7 days. No card and nothing to cancel. After that you’re back on 5 free credits a day.</p></div><button type="button" class="btn b-main" data-trial>Start my free week</button></div>';
     else if (t.on) { var d = new Date(t.end); h = '<div class="trl on" role="status"><div><b>Your free week is on</b><p>No credit limit until ' + d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '. It ends by itself.</p></div><a class="btn b-main" href="index.html#languages">Pick a lesson</a></div>' }
     else { var n = tally(), l = Math.max(0, n.l - t.base.l), w = Math.max(0, n.w - t.base.w); h = '<div class="trl"><div><b>' + (l ? 'In your free week you finished ' + l + ' lesson' + (l === 1 ? '' : 's') + (w ? ' and met ' + w + ' new words' : '') : 'Your free week has ended') + '</b><p>Every lesson you opened is still yours, and you have 5 free credits a day. ' + (l > FREE ? 'Free credits cover about ' + FREE + ' new lessons a week, so at your pace Plus would save you waiting.' : 'Free credits cover about ' + FREE + ' new lessons a week, so the free plan fits your pace.') + '</p></div>' + (l > FREE ? '<a class="btn b-main" href="pricing.html">See plans</a>' : '<a class="btn b-main" href="index.html#languages">Keep learning free</a>') + '</div>' }

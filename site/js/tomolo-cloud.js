@@ -43,7 +43,7 @@
   /* ---------- sync ---------- */
   function localState() { return { plan: ls.get('tomolo.plan', {}) || {}, lessons: ls.get('tomolo.lessons', {}) || {}, words: (ls.get('tomolo.visit', {}).words || []).slice(-500), xp: ls.get('tomolo.xp', 0) || 0, study: study() } }
   /* review words, exam results, exam date, known letters, the free week and opened lessons */
-  var SK = { srs: 'tomolo.srs', mock: 'tomolo.mock', letters: 'tomolo.letters', exam: 'tomolo.exam', check: 'tomolo.check', trial: 'tomolo.trial', support: 'tomolo.support', calls: 'tomolo.calls' };
+  var SK = { srs: 'tomolo.srs', mock: 'tomolo.mock', letters: 'tomolo.letters', exam: 'tomolo.exam', check: 'tomolo.check', trial: 'tomolo.trial', support: 'tomolo.support', calls: 'tomolo.calls', listen: 'tomolo.listen', read: 'tomolo.read' };
   function study() { var o = {}; Object.keys(SK).forEach(function (k) { var v = ls.get(SK[k], null); if (v) o[k] = v }); var c = ls.get('tomolo.credits', {}) || {}; o.open = c.open || []; return o }
   function when(x) { return x && x.c && x.c.last_review ? +new Date(x.c.last_review) : 0 }
   function mergeStudy(a, b) {
@@ -57,6 +57,9 @@
     /* calls: every call once, the newest 80. What was said stays on the device. */
     var cl = {}; [b.calls, a.calls].forEach(function (L) { (Array.isArray(L) ? L : []).forEach(function (c) { if (c && c.at) cl[c.at] = c }) }); var ck = Object.keys(cl).sort(function (x, y) { return x - y }).slice(-80); if (ck.length) o.calls = ck.map(function (k) { return cl[k] });
     o.check = a.check && b.check ? ((a.check.at || 0) >= (b.check.at || 0) ? a.check : b.check) : a.check || b.check; ['exam', 'support'].forEach(function (q) { o[q] = a[q] || b[q] });
+    /* listening sets: the best score counts. Stories: read once is read. */
+    var H = {}; [b.listen || {}, a.listen || {}].forEach(function (L) { for (var l in L) { H[l] = H[l] || {}; for (var n in L[l]) if (!H[l][n] || L[l][n][0] > H[l][n][0]) H[l][n] = L[l][n] } }); if (Object.keys(H).length) o.listen = H;
+    var G = {}; [b.read || {}, a.read || {}].forEach(function (L) { for (var l in L) G[l] = uniq((G[l] || []).concat(L[l])) }); if (Object.keys(G).length) o.read = G;
     for (k in o) if (!o[k]) delete o[k]; return o;
   }
   function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i }) }
@@ -69,9 +72,9 @@
   }
   function applyLocal(s) { ls.set('tomolo.plan', s.plan); ls.set('tomolo.lessons', s.lessons); var v = ls.get('tomolo.visit', { n: 0, words: [] }); v.words = s.words; ls.set('tomolo.visit', v); ls.set('tomolo.xp', s.xp);
     var t = s.study || {}; Object.keys(SK).forEach(function (k) { if (t[k]) ls.set(SK[k], t[k]) }); var c = ls.get('tomolo.credits', null); if (c && t.open) { c.open = t.open; ls.set('tomolo.credits', c) }
-    if (window.TomoloReview && TomoloReview.paint) TomoloReview.paint(); if (window.TomoloCredits) { TomoloCredits.refresh(); TomoloCredits.paint() } }
+    document.dispatchEvent(new Event('tomolo:plan')); if (window.TomoloReview && TomoloReview.paint) TomoloReview.paint(); if (window.TomoloCredits) { TomoloCredits.refresh(); TomoloCredits.paint() } }
   /* a shared phone: when a different person signs in, start from their account, not from the last person's progress */
-  function handOver() { var o = ls.get('tomolo.owner', null); if (o && o !== user.id) { ['tomolo.plan', 'tomolo.lessons', 'tomolo.visit', 'tomolo.xp', 'tomolo.credits', 'tomolo.synced', 'tomolo.plus', 'tomolo.srs.seed', 'tomolo.talk.mem', 'tomolo.calls.text', 'tomolo.ringat'].concat(Object.keys(localStorage).filter(function (k) { return /^tomolo\.(mock\.run|desk)\./.test(k) }), Object.keys(SK).map(function (k) { return SK[k] })).forEach(function (k) { try { localStorage.removeItem(k) } catch (e) {} }) } ls.set('tomolo.owner', user.id) }
+  function handOver() { var o = ls.get('tomolo.owner', null); if (o && o !== user.id) { ['tomolo.plan', 'tomolo.lessons', 'tomolo.visit', 'tomolo.xp', 'tomolo.credits', 'tomolo.synced', 'tomolo.plus', 'tomolo.srs.seed', 'tomolo.talk.mem', 'tomolo.calls.text', 'tomolo.ringat', 'tomolo.today', 'tomolo.practice'].concat(Object.keys(localStorage).filter(function (k) { return /^tomolo\.(mock\.run|desk)\./.test(k) }), Object.keys(SK).map(function (k) { return SK[k] })).forEach(function (k) { try { localStorage.removeItem(k) } catch (e) {} }) } ls.set('tomolo.owner', user.id) }
   window.TomoloSync = { merge: merge, state: localState, apply: applyLocal, handOver: function (id) { var u = user; user = { id: id }; handOver(); user = u } };
   var saveT = null;
   var ready = false; /* nothing is saved until the account's own copy has been read */

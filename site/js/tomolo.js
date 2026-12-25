@@ -46,14 +46,15 @@
   /* home: the framed world shows the language you point at, and slowly tours them all */
   var cyc=$('[data-cycle]');
   if(cyc){var ws=$$('.w',cyc),info=JSON.parse(cyc.dataset.cycle),sign=$('.sign',cyc),pills=$$('[data-pick]'),cur=0,timer=null,lo=$('.lobox img',cyc),note=$('#heroNote');
-    var show=function(i){if(i===cur&&ws[i].classList.contains('on'))return;cur=i;ws.forEach(function(x,k){x.classList.toggle('on',k===i)});
+    var load=function(x){if(x&&x.dataset.src){x.src=x.dataset.src;delete x.dataset.src}};
+    var show=function(i){if(i===cur&&ws[i].classList.contains('on'))return;cur=i;load(ws[i]);load(ws[(i+1)%ws.length]);ws.forEach(function(x,k){x.classList.toggle('on',k===i)});
       if(sign){sign.style.opacity=0;setTimeout(function(){sign.textContent=info[i].sign;sign.style.fontFamily=info[i].font;sign.style.opacity=1},250)}
       pills.forEach(function(c,k){c.setAttribute('aria-current',k===i?'true':'false')});
-      if(note)note.innerHTML='<span class="ic" style="font-family:'+info[i].font+'">'+info[i].g+'</span><span><b>'+info[i].hello+'</b><span>“Hello” in '+info[i].en+'. Lo is waiting at the counter.</span></span>';
+      if(note)note.innerHTML='<span class="ic" style="font-family:'+info[i].font+'">'+info[i].g+'</span><span><b>'+info[i].hello+'</b><span>“Hello” in '+info[i].en+'. Pick a world and step in.</span></span>';
       if(lo&&!still){lo.classList.remove('pop');void lo.offsetWidth;lo.classList.add('pop')}};
     var go=function(){if(still)return;clearInterval(timer);timer=setInterval(function(){show((cur+1)%ws.length)},5200)};
     pills.forEach(function(c,k){c.addEventListener('mouseenter',function(){show(k);clearInterval(timer)});c.addEventListener('focus',function(){show(k);clearInterval(timer)});c.addEventListener('mouseleave',go)});
-    ws[0].classList.add('on');pills[0]&&pills[0].setAttribute('aria-current','true');go()}
+    ws[0].classList.add('on');pills[0]&&pills[0].setAttribute('aria-current','true');setTimeout(function(){load(ws[1])},1500);go()}
 
 
   /* tabs: click or arrow keys */
@@ -80,7 +81,9 @@
   document.addEventListener('pointerdown',function(e){if(e.pointerType==='touch'&&e.target.closest&&e.target.closest('a,button')){try{navigator.vibrate&&navigator.vibrate(6)}catch(x){}}},{passive:true});
 
   /* language page: listen + mini lesson */
-  var say=function(t,lang){try{var u=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+  var say=function(t,lang){if(window.TomoloVoice&&TomoloVoice.play(String(lang).slice(0,2).toLowerCase(),t))return;try{var u=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+  /* word of the day: a real one from the lessons, changing at the visitor's own midnight */
+  (function(){var d=$('#dayWords'),w=$('.wod');if(!d||!w)return;try{var L=JSON.parse(d.textContent),n=new Date(),k=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5),s=37;while(L.length%s===0)s+=2;var x=L[k*s%L.length];w.querySelector('.big').textContent=x[0];w.querySelector('.sub').textContent=(x[1]?x[1]+' · ':'')+x[2];w.querySelector('[data-say]').dataset.say=x[0]}catch(e){}})();
   $$('[data-say]').forEach(function(b){b.addEventListener('click',function(){say(b.dataset.say,b.dataset.lang||document.documentElement.lang)})});
   var ls=$('#lesson');
   if(ls){var opts=$$('.opt',ls),fb=$('#fb'),tomo=$('.tomo>div'),reply=$('#reply');
@@ -105,7 +108,7 @@
       GOALS={travel:'travel',study:'study and exams',work:'work',fun:'shows, music and fun',family:'family and friends'};
   function get(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
   function set(p){try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}}
-  function today(){return new Date().toISOString().slice(0,10)}
+  function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
   var dlg=document.getElementById('onb');
   if(dlg&&dlg.showModal){
     var plan={}, step=1, back=dlg.querySelector('.back'), dots=dlg.querySelectorAll('.dots i');
@@ -140,11 +143,11 @@
   if(code&&ht&&p&&p.lang===code){
     var g=document.createElement('div');g.className='goalchip';
     var done2=(p.days||[]).indexOf(today())>-1;
-    g.innerHTML='<span class="ring'+(done2?' full':'')+'" aria-hidden="true"></span><span><b>'+(done2?'Goal done today':'Today: '+p.mins+' minutes')+'</b><span>'+((p.days||[]).length?((p.days||[]).length)+' days learned · ':'Day 1 · ')+'for '+GOALS[p.goal]+'</span></span>';
+    g.innerHTML='<span class="ring'+(done2?' full':'')+'" aria-hidden="true"></span><span><b>'+(done2?'Goal done today':p.mins?'Today: '+p.mins+' minutes':'Today’s lesson')+'</b><span>'+((p.days||[]).length?((p.days||[]).length)+' days learned':'Day 1')+(GOALS[p.goal]?' · for '+GOALS[p.goal]:'')+'</span></span>';
     ht.insertBefore(g,ht.firstChild);
     document.addEventListener('tomolo:dayDone',function(){g.querySelector('.ring').classList.add('full');g.querySelector('b').textContent='Goal done today';});
   }
-  function markDay(){var q=get();if(!q)return;q.days=q.days||[];if(q.days.indexOf(today())<0){q.days.push(today());set(q);document.dispatchEvent(new Event('tomolo:dayDone'));}}
+  function markDay(e){var q=get();if(!q){var l=(e&&e.detail&&e.detail.lang)||code||'';try{l=l||JSON.parse(localStorage.getItem('tomolo.practice'))||''}catch(x){}q={lang:NAMES[l]?l:'',start:today(),days:[]}}q.days=q.days||[];if(q.days.indexOf(today())<0){q.days.push(today());set(q);document.dispatchEvent(new Event('tomolo:dayDone'));}}
   document.addEventListener('tomolo:correct',markDay);document.addEventListener('tomolo:lesson',markDay);
   /* path: mark finished units and the next one */
   var path=document.querySelector('#path .path');
@@ -161,9 +164,17 @@
   var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function make(c,x,y,cls){var d=document.createElement('div');d.className='door '+cls;d.setAttribute('aria-hidden','true');d.style.cssText='--dx:'+x+'px;--dy:'+y+'px;--da:'+D[c][0]+';--ds:'+D[c][1];d.innerHTML='<i></i><b lang="'+c+'">'+D[c][2]+'</b>';document.body.appendChild(d);return d}
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-door]');if(!a||still||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
-    var c=a.dataset.door;if(!D[c])return;e.preventDefault();var r=a.getBoundingClientRect();make(c,e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2,'open');
+    var c=a.dataset.door;if(!D[c])return;e.preventDefault();
+    /* the picture itself grows until you are standing in it; the next page picks it up at the same size */
+    var pic=a.querySelector('.im')||document.querySelector('.hero .scene.world .frame'),pr=pic&&pic.getBoundingClientRect();
+    if(pr&&pr.bottom>0&&pr.top<innerHeight&&pic.animate){var o=document.createElement('div'),im=new Image(),W=document.documentElement.clientWidth;o.setAttribute('aria-hidden','true');o.className='wgrow';
+      o.style.cssText='left:'+pr.left+'px;top:'+pr.top+'px;width:'+pr.width+'px;height:'+pr.height+'px;background-image:url(img/worlds/'+c+'-s.webp)';im.alt='';im.src='img/worlds/'+c+'.webp';o.appendChild(im);
+      var hi=document.createElement('b');hi.lang=c;hi.textContent=D[c][2];o.appendChild(hi);document.body.appendChild(o);
+      o.animate([{left:pr.left+'px',top:pr.top+'px',width:pr.width+'px',height:pr.height+'px',borderRadius:'24px'},{left:0,top:0,width:W+'px',height:innerHeight+'px',borderRadius:'0px'}],{duration:640,easing:'cubic-bezier(.6,0,.15,1)',fill:'forwards'});
+      var went=false,go=function(){if(went)return;went=true;try{sessionStorage.setItem('tomolo.world',JSON.stringify({k:c,at:Date.now()}))}catch(x){}location.href=a.href};setTimeout(go,760);o.addEventListener('click',go);return}
+    var r=a.getBoundingClientRect();make(c,e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2,'open');
     try{sessionStorage.setItem('tomolo.door',c)}catch(x){}setTimeout(function(){location.href=a.href},620)});
-  window.addEventListener('pageshow',function(e){if(e.persisted)document.querySelectorAll('.door').forEach(function(d){d.remove()})});
+  window.addEventListener('pageshow',function(e){if(e.persisted)document.querySelectorAll('.door,.wgrow').forEach(function(d){d.remove()})});
   var c;try{c=sessionStorage.getItem('tomolo.door');sessionStorage.removeItem('tomolo.door')}catch(x){}
   if(c&&D[c]&&!still&&document.body.dataset.lang===c){var d=make(c,innerWidth/2,innerHeight*.46,'reveal');setTimeout(function(){d.remove()},900)}
 })();

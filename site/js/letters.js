@@ -37,7 +37,7 @@
   function nKnown() { return X().all.filter(function (p) { return know(p[0]) >= 2 }).length }
   function speakable(c) { if (cur !== 'ko' || c.length !== 1) return c; if (CHO.indexOf(c) > -1) return syl(c, 'ㅏ'); if (JUNG.indexOf(c) > -1) return syl('ㅇ', c); return c }
   function hear(c) { R && R.say(speakable(c), X().l) }
-  function ear(id) { return R && R.voice(X().l) ? '<button type="button" class="lt-ear" data-hear="' + esc(id) + '">Hear it</button>' : '' }
+  function ear(id) { return R && R.can(speakable(id), X().l) ? '<button type="button" class="lt-ear" data-hear="' + esc(id) + '">Hear it</button>' : '' }
   function parts(w) { if (cur !== 'ko') return w; return w.split('').map(function (s) { var n = s.charCodeAt(0) - 0xAC00; return n < 0 || n > 11171 ? s : CHO[Math.floor(n / 588)] + JUNG[Math.floor(n % 588 / 28)] + JONG[n % 28] }).join('') }
   function seen(c) { var D = window.TOMOLO_LESSONS; if (!D) return ''; var col = { en: 2, si: 3, ta: 4 }[ls.get('tomolo.support', 'en')] || 2, sup = col === 2 ? 'en' : col === 3 ? 'si' : 'ta', hit; D[X().l].units.some(function (u, i) { return u.words.some(function (w) { if (parts(w[0]).indexOf(c) > -1) { hit = [w, i + 1]; return true } }) }); return hit ? '<p class="lt-in">You’ll meet it in <b lang="' + X().l + '">' + esc(hit[0][0]) + '</b>, <span' + (hit[0][col] ? ' lang="' + sup + '"' : '') + '>' + esc(hit[0][col] || hit[0][2]) + '</span>. <a href="lesson-' + X().l + '.html#' + hit[1] + '">Lesson ' + hit[1] + '</a></p>' : '' }
 
